@@ -32,11 +32,11 @@ __version__ = '0.1.0'
 
 [Исходный файл](../src/cloud_audit/api.py)
 
-Зависимости: `dataclasses`, `os`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `importlib.resources`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.formatting`, `cloud_audit.reports.remediation`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
+Зависимости: `os`, `dataclasses`, `importlib.resources`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.formatting`, `cloud_audit.reports.remediation`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
 
 ### Класс `Credentials`
 
-[Определение](../src/cloud_audit/api.py#L40)
+[Определение](../src/cloud_audit/api.py#L39)
 
 Пара S3 только для внутреннего этапа.
 
@@ -51,18 +51,18 @@ model_config = ConfigDict(extra='forbid')
 Поле/константа `Credentials.access_key_id`:
 
 ```python
-access_key_id: SecretStr = Field(min_length=1, max_length=256)
+access_key_id: SecretStr = Field(min_length=1, max_length=256, description='Идентификатор ключа доступа S3. Не используйте здесь токен Cloud Audit.')
 ```
 
 Поле/константа `Credentials.secret_access_key`:
 
 ```python
-secret_access_key: SecretStr = Field(min_length=1, max_length=512)
+secret_access_key: SecretStr = Field(min_length=1, max_length=512, description='Секрет S3 из той же пары. Оба значения должны состоять из печатных ASCII-символов без пробелов.')
 ```
 
 ### Класс `ScanRequest`
 
-[Определение](../src/cloud_audit/api.py#L47)
+[Определение](../src/cloud_audit/api.py#L46)
 
 Без credentials выполняется только внешняя проверка. Укажите разрешённые имена из GET /buckets.
 
@@ -71,43 +71,43 @@ secret_access_key: SecretStr = Field(min_length=1, max_length=512)
 Поле/константа `ScanRequest.model_config`:
 
 ```python
-model_config = ConfigDict(extra='forbid', strict=True, json_schema_extra={'example': {'buckets': ['coursework-private'], 'max_objects': 5}})
+model_config = ConfigDict(extra='forbid', strict=True)
 ```
 
 Поле/константа `ScanRequest.provider`:
 
 ```python
-provider: str = Field(default='vk_cloud', min_length=1, max_length=63)
+provider: str = Field(default='vk_cloud', min_length=1, max_length=63, description='Имя настроенного профиля из GET /providers. Произвольный endpoint не принимается.')
 ```
 
 Поле/константа `ScanRequest.region`:
 
 ```python
-region: str | None = None
+region: str | None = Field(None, description='Регион подписи. При пропуске берётся из профиля. При передаче должен совпасть с ним.')
 ```
 
 Поле/константа `ScanRequest.buckets`:
 
 ```python
-buckets: list[str] = Field(min_length=1, max_length=10)
+buckets: list[str] = Field(min_length=1, max_length=10, json_schema_extra={'uniqueItems': True}, description='От 1 до 10 разных имён из GET /buckets выбранного профиля. Проверяются последовательно.')
 ```
 
 Поле/константа `ScanRequest.credentials`:
 
 ```python
-credentials: Credentials | None = None
+credentials: Credentials | None = Field(None, description='Полная пара S3 только на время запроса. Для внешнего режима пропустите поле.')
 ```
 
 Поле/константа `ScanRequest.external_only`:
 
 ```python
-external_only: bool | None = None
+external_only: bool | None = Field(None, description='true требует отсутствия ключей, false требует оба ключа. При пропуске или null режим определяется по credentials.')
 ```
 
 Поле/константа `ScanRequest.max_objects`:
 
 ```python
-max_objects: int = Field(default=20, ge=1, le=20)
+max_objects: int = Field(default=20, ge=1, le=20, description='Предел числа объектов на каждый бакет. При ограничении охвата проверьте limitations.')
 ```
 
 ### Функция/метод `ScanRequest.validate_scope`
@@ -137,13 +137,13 @@ model_config = ConfigDict(extra='forbid')
 Поле/константа `Comparison.before_id`:
 
 ```python
-before_id: str = Field(pattern='^[0-9a-f]{32}$')
+before_id: str = Field(description='ID внутреннего отчёта до изменения настроек. ' + docs_api.ID_FORMAT, pattern='^[0-9a-f]{32}$')
 ```
 
 Поле/константа `Comparison.after_id`:
 
 ```python
-after_id: str = Field(pattern='^[0-9a-f]{32}$')
+after_id: str = Field(description='ID свежего внутреннего отчёта после изменения настроек. ' + docs_api.ID_FORMAT, pattern='^[0-9a-f]{32}$')
 ```
 
 ### Функция/метод `create_app`
@@ -158,7 +158,7 @@ def create_app(environment=None)
 
 ### Функция/метод `create_app.docs`
 
-[Определение](../src/cloud_audit/api.py#L99)
+[Определение](../src/cloud_audit/api.py#L100)
 
 Локальный Swagger без передачи схемы внешнему валидатору.
 
@@ -168,9 +168,10 @@ def docs()
 
 ### Функция/метод `create_app.health`
 
-[Определение](../src/cloud_audit/api.py#L107)
+[Определение](../src/cloud_audit/api.py#L109)
 
-Состояние процесса без обращения к облаку.
+Проверяет доступность процесса и показывает версию. Токен не требуется.
+Не проверяет соединение с S3, правильность ключей или состояние конкретного бакета.
 
 ```python
 def health()
@@ -178,17 +179,17 @@ def health()
 
 ### Функция/метод `create_app.authorize`
 
-[Определение](../src/cloud_audit/api.py#L121)
+[Определение](../src/cloud_audit/api.py#L124)
 
 Принимает один из двух заголовков и отклоняет неоднозначные запросы.
 
 ```python
-def authorize(request: Request, token=Security(APIKeyHeader(name='X-API-Key', auto_error=False)), bearer=Security(HTTPBearer(auto_error=False)))
+def authorize(request: Request, token=Security(APIKeyHeader(name='X-API-Key', auto_error=False, description='Вставьте токен службы без префикса. Оставьте HTTPBearer пустым.')), bearer=Security(HTTPBearer(auto_error=False, description='Вставьте только токен службы. Swagger добавит Bearer. Оставьте APIKeyHeader пустым.')))
 ```
 
 ### Функция/метод `create_app.profile_for`
 
-[Определение](../src/cloud_audit/api.py#L131)
+[Определение](../src/cloud_audit/api.py#L136)
 
 Запрещает неизвестные подключения до создания SDK-клиентов.
 
@@ -198,9 +199,11 @@ def profile_for(name)
 
 ### Функция/метод `create_app.providers`
 
-[Определение](../src/cloud_audit/api.py#L138)
+[Определение](../src/cloud_audit/api.py#L143)
 
-Доверенные S3-подключения. Список задаёт администратор.
+Возвращает профили, которые администратор разрешил на этом сервере.
+Скопируйте значение `provider` в запросы **GET /buckets** и **POST /scans**.
+`region` используется для подписи S3. Наличие профиля не означает, что соединение уже проверено.
 
 ```python
 def providers()
@@ -208,19 +211,34 @@ def providers()
 
 ### Функция/метод `create_app.buckets`
 
-[Определение](../src/cloud_audit/api.py#L144)
+[Определение](../src/cloud_audit/api.py#L151)
 
-Список разрешений выбранного профиля без запроса ListBuckets.
+Показывает разрешённые имена из конфигурации сервера без обращения к S3.
+Наличие имени в ответе не подтверждает существование бакета или права ваших ключей.
+Используйте один и тот же `provider` для получения списка и запуска аудита.
 
 ```python
-def buckets(provider: str='vk_cloud')
+def buckets(provider: docs_api.ProviderName='vk_cloud')
 ```
 
 ### Функция/метод `create_app.rules`
 
-[Определение](../src/cloud_audit/api.py#L149)
+[Определение](../src/cloud_audit/api.py#L158)
 
-Правила внутреннего аудита.
+Показывает правила в порядке выполнения. Полный аудит применяет все восемь правил.
+
+| Идентификатор | Что проверяется |
+|---|---|
+| `bucket-versioning-enabled` | Сохранение версий объектов |
+| `anonymous-read` | Чтение объектов без подписи |
+| `anonymous-list` | Получение списка без подписи |
+| `anonymous-write` | Разрешения на анонимную запись |
+| `anonymous-delete` | Разрешения на анонимное удаление |
+| `unapproved-external-access` | Явный доступ несогласованных внешних получателей |
+| `excess-explicit-permissions` | Явные права сверх необходимых |
+| `bucket-acl-disabled` | Отключены ли списки доступа ACL |
+
+Внешний этап использует четыре идентификатора anonymous. Активные пробы записи и удаления по HTTP отключены.
 
 ```python
 def rules()
@@ -228,7 +246,7 @@ def rules()
 
 ### Функция/метод `create_app.view`
 
-[Определение](../src/cloud_audit/api.py#L153)
+[Определение](../src/cloud_audit/api.py#L175)
 
 Сохраняет структуру CLI и добавляет счётчик подтверждённых нарушений без дублей этапов.
 
@@ -238,62 +256,123 @@ def view(run)
 
 ### Функция/метод `create_app.scan`
 
-[Определение](../src/cloud_audit/api.py#L167)
+[Определение](../src/cloud_audit/api.py#L189)
 
-Синхронный аудит. В buckets[].advice указаны проблемы и способы исправления. Сохраните id сводки и internal_report_id каждого внутреннего отчёта.
+Проверяет бакеты синхронно и возвращает готовую сводку. Одновременно доступен один запуск на процесс.
+
+| Поле тела запроса | Значение и ограничения |
+|---|---|
+| `provider` | Имя из GET /providers. По умолчанию vk_cloud |
+| `region` | Необязательная проверка совпадения с регионом подписи профиля |
+| `buckets` | Обязательно от 1 до 10 уникальных имён одного профиля |
+| `max_objects` | От 1 до 20 на каждый бакет. По умолчанию 20 |
+| `external_only` | true без ключей, false с ключами. Без этого поля режим выбирается автоматически |
+| `credentials` | Для полного аудита нужны оба поля S3 — access_key_id и secret_access_key |
+
+- **Без ключей** выполняются анонимное перечисление и чтение первого байта найденных объектов.
+- **С ключами** добавляются подписанный сбор настроек, проверка найденных ключей без подписи и внутренний аудит.
+  Запрет анонимного перечисления не исключает чтение отдельных объектов.
+- Один бакет вне разрешённого списка отклоняет весь запрос до обращения к S3.
+  Отказ самого S3 отражается в результатах соответствующего этапа.
+
+Сохраните `id` для **GET /scans/{scan_id}**. В каждом элементе `buckets` проверьте
+`external_status`, `internal_status`, `errors`, `limitations` и `advice`.
+Для подробного отчёта нужен `internal_report_id`. При пропуске или сбое внутреннего этапа он равен null.
+`authenticated` обозначает выбор подписанного этапа, а не успешную проверку ключей.
 
 ```python
-def scan(body: ScanRequest)
+def scan(body: ScanRequest=docs_api.SCAN_BODY)
 ```
 
 ### Функция/метод `create_app.saved`
 
-[Определение](../src/cloud_audit/api.py#L198)
+[Определение](../src/cloud_audit/api.py#L240)
 
-Сводка с результатами внешней проверки и ссылками на внутренние отчёты.
+Читает данные сохранённого запуска без новых запросов к S3. Подходит и для чисто внешних проверок.
+
+- `summary.violations` учитывает подтверждённые нарушения один раз на бакет и правило.
+  Три доступных файла могут дать одно нарушение.
+- `external.probes` показывает фактические ответы. Например, 206 при чтении диапазона означает
+  успешное чтение части объекта, 403 — отказ для этого запроса. `not_tested` означает пропуск операции.
+- `advice` содержит описание, предлагаемые действия и способ проверки. Потенциальные риски
+  тоже получают подсказки. Для подтверждённого чтения `objects` перечисляет доступные ключи.
+
+Чтобы подтвердить исправление, выполните новый аудит.
 
 ```python
-def saved(scan_id: str)
+def saved(scan_id: docs_api.ScanId)
 ```
 
 ### Функция/метод `create_app.report`
 
-[Определение](../src/cloud_audit/api.py#L203)
+[Определение](../src/cloud_audit/api.py#L254)
 
-Полный внутренний отчёт по internal_report_id.
+Принимает внутренний ID из сводки или истории. Показывает `results` с доказательствами, риском и рекомендациями.
+
+| Статус | Интерпретация |
+|---|---|
+| `confirmed_violation` | Есть доказательство нарушения по правилу |
+| `potential_risk` | Есть риск, для уточнения проверьте условия и разрешения |
+| `passed` | В проверенной области проблема не обнаружена |
+| `insufficient_data` | Не хватает данных для вывода |
+| `not_applicable` | Правило неприменимо к выбранному охвату |
+
+`risk.score` — порядковая оценка до 9, null при нехватке данных.
+В `advice` указаны проблема, способ исправления и проверка результата.
+`collection_status` описывает полноту сбора, `evaluation_status` — полноту оценки.
+Для определения хранилища смотрите `resource_namespace`, поле `mode` исторически сохраняет значение vk.
 
 ```python
-def report(report_id: str)
+def report(report_id: docs_api.ReportId)
 ```
 
 ### Функция/метод `create_app.markdown`
 
-[Определение](../src/cloud_audit/api.py#L213)
+[Определение](../src/cloud_audit/api.py#L277)
 
-Внутренний отчёт в Markdown.
+Возвращает тот же внутренний отчёт как исходный текст Markdown с доказательствами и подсказками.
+Сохраните тело ответа в файл с расширением .md. Перед публикацией проверьте имена ресурсов и сведения о правах.
+Пример ниже показывает фрагмент документа.
 
 ```python
-def markdown(report_id: str)
+def markdown(report_id: docs_api.ReportId)
 ```
 
 ### Функция/метод `create_app.page`
 
-[Определение](../src/cloud_audit/api.py#L218)
+[Определение](../src/cloud_audit/api.py#L284)
 
-История внутренних аудитов.
+Возвращает внутренние аудиты от новых к старым по времени наблюдения или записи.
+Внешние запуски без внутреннего отчёта здесь не перечисляются. Читайте их через **GET /scans/{scan_id}**.
+
+`entries[].id` используйте для чтения отчёта. У неудачного запуска может не быть отчёта.
+`total` — число записей до разбиения на страницы. Для следующей страницы увеличьте offset на limit.
 
 ```python
-def page(limit: int=Query(50, ge=1, le=500), offset: int=Query(0, ge=0, le=1000000))
+def page(limit: docs_api.PageSize=50, offset: docs_api.PageOffset=0)
 ```
 
 ### Функция/метод `create_app.compare`
 
-[Определение](../src/cloud_audit/api.py#L223)
+[Определение](../src/cloud_audit/api.py#L293)
 
-Сравнение двух внутренних отчётов.
+Передайте два внутренних ID в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+Сначала проверьте `comparable` и `reasons`. Другой бакет, endpoint, охват, политика или версия правил
+могут сделать сравнение несопоставимым даже при HTTP 200.
+
+В `changes[].change` возможны следующие значения.
+
+- **new** — появилась находка.
+- **persisted** — проблема сохранилась.
+- **resolved** — устранение подтверждено свежими данными.
+- **unchanged** — результат без изменений.
+- **unverified** — недостаточно сопоставимых доказательств.
+
+Для подтверждённого анонимного чтения нужны новые отказы по тем же объектам.
+Повторное чтение одного отчёта исправление не подтверждает.
 
 ```python
-def compare(body: Comparison)
+def compare(body: Comparison=docs_api.COMPARE_BODY)
 ```
 
 ## `src/cloud_audit/cli.py`
@@ -2285,6 +2364,518 @@ object_keys: tuple[str, ...] = ()
 
 ```python
 resource_namespace: str | None = None
+```
+
+## `src/cloud_audit/openapi.py`
+
+Документация HTTP-контракта. Схемы ответов используются только для OpenAPI.
+
+[Исходный файл](../src/cloud_audit/openapi.py)
+
+Зависимости: `dataclasses`, `typing`, `fastapi`, `pydantic`, `cloud_audit.models.history`, `cloud_audit.models.scanning`, `cloud_audit.models.security`, `cloud_audit.rules.registry`, `cloud_audit`.
+
+Поле/константа `INTRO`:
+
+```python
+INTRO = '\nПроверка доступа к S3-бакетам и сравнение результатов до и после исправлений.\n\n### Первый запуск\n\n1. Нажмите **Authorize** и выберите **один** способ входа. Для HTTPBearer вставьте токен службы без слова Bearer.\n   Для APIKeyHeader используйте тот же токен. Два заголовка одновременно дадут 401.\n2. Найдите профиль в **GET /providers** и передайте его имя в **GET /buckets**.\n3. Откройте **POST /scans**, выберите пример, нажмите **Try it out**, замените учебные значения и выполните **Execute**.\n4. Сохраните **id** всей проверки для повторного чтения сводки. Для отчёта, Markdown и сравнения\n   используйте **buckets[].internal_report_id** соответствующего бакета.\n\n**Конфиденциальность.** Используйте SSH-туннель или доверенный HTTPS. Ключи S3 нужны только в теле полного\nаудита. Swagger может показать их в редакторе и команде curl. Для демонстрации откройте готовый отчёт по ID.\nОператор имеет доступ ко всей истории этой установки.\n\n**Как читать результат.** HTTP 200 означает, что запрос обработан. Проверяйте `incomplete`,\n`errors`, `limitations` и статусы этапов. Нулевое число подтверждённых нарушений при неполном охвате\nне гарантирует безопасность. Служба не изменяет настройки бакета и не выполняет запись или удаление через API.\n\nПримеры ответов ниже сокращены до одного объекта и правила. Во вкладке **Schema** приведены полные схемы.\n'
+```
+
+Поле/константа `TAGS`:
+
+```python
+TAGS = [dict(name='Состояние', description='Доступность HTTP-службы. Авторизация не нужна.'), dict(name='Подготовка', description='Выбор подключения и разрешённых ресурсов перед проверкой.'), dict(name='Сканирование', description='Запуск аудита и чтение сводки по одному или нескольким бакетам.'), dict(name='Отчёты', description='Результаты внутренней проверки отдельного бакета в JSON и Markdown.'), dict(name='История и сравнение', description='Поиск внутренних отчётов и подтверждение исправлений.')]
+```
+
+Поле/константа `SCAN_ID`:
+
+```python
+SCAN_ID = '0123456789abcdef0123456789abcdef'
+```
+
+Поле/константа `BEFORE`:
+
+```python
+BEFORE = '11111111111111111111111111111111'
+```
+
+Поле/константа `AFTER`:
+
+```python
+AFTER = '22222222222222222222222222222222'
+```
+
+Поле/константа `ID_FORMAT`:
+
+```python
+ID_FORMAT = '32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим.'
+```
+
+Поле/константа `ScanId`:
+
+```python
+ScanId = Annotated[str, Path(description='Поле id из POST /scans. ' + ID_FORMAT, json_schema_extra={'example': SCAN_ID})]
+```
+
+Поле/константа `ReportId`:
+
+```python
+ReportId = Annotated[str, Path(description='Поле internal_report_id бакета или id записи истории. ' + ID_FORMAT, json_schema_extra={'example': BEFORE})]
+```
+
+Поле/константа `ProviderName`:
+
+```python
+ProviderName = Annotated[str, Query(description='Значение provider из GET /providers. Укажите явно, если vk_cloud не настроен.', json_schema_extra={'example': 'vk_cloud'})]
+```
+
+Поле/константа `PageSize`:
+
+```python
+PageSize = Annotated[int, Query(ge=1, le=500, description='Максимальное число записей на странице.', json_schema_extra={'example': 20})]
+```
+
+Поле/константа `PageOffset`:
+
+```python
+PageOffset = Annotated[int, Query(ge=0, le=1000000, description='Число записей, которые нужно пропустить. Первая страница начинается с 0.', json_schema_extra={'example': 0})]
+```
+
+Поле/константа `SCAN_BODY`:
+
+```python
+SCAN_BODY = Body(description='Выберите режим. Имена в примерах условные. Используйте только разрешённые бакеты.', openapi_examples={'external': dict(summary='Внешняя проверка без ключей S3', value={'provider': 'vk_cloud', 'buckets': ['coursework-private'], 'external_only': True, 'max_objects': 5}), 'full': dict(summary='Полный аудит с ключами S3', description='Замените оба учебных значения перед отправкой.', value={'provider': 'vk_cloud', 'region': 'us-east-1', 'buckets': ['coursework-private'], 'credentials': {'access_key_id': 'EXAMPLE_ACCESS_ID', 'secret_access_key': 'EXAMPLE_SECRET'}, 'external_only': False, 'max_objects': 5}), 'multiple': dict(summary='Два бакета одного профиля', value={'provider': 'lab_s3', 'buckets': ['training-one', 'training-two'], 'max_objects': 10})})
+```
+
+Поле/константа `COMPARE_BODY`:
+
+```python
+COMPARE_BODY = Body(description='Используйте идентификаторы внутренних отчётов одного бакета в порядке сбора.', openapi_examples={'pair': dict(summary='До и после исправления', value={'before_id': BEFORE, 'after_id': AFTER})})
+```
+
+### Класс `ApiError`
+
+[Определение](../src/cloud_audit/openapi.py#L76)
+
+Безопасное сообщение об ошибке без входного тела или ответа SDK.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `ApiError.detail`:
+
+```python
+detail: str = Field(description='Причина отказа. Чувствительные параметры скрыты.')
+```
+
+### Класс `Health`
+
+[Определение](../src/cloud_audit/openapi.py#L81)
+
+Состояние процесса API.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `Health.status`:
+
+```python
+status: Literal['ok'] = Field(description='HTTP-служба готова отвечать.')
+```
+
+Поле/константа `Health.version`:
+
+```python
+version: str = Field(description='Версия установленного приложения.')
+```
+
+### Класс `Provider`
+
+[Определение](../src/cloud_audit/openapi.py#L87)
+
+Профиль из серверной конфигурации без ключей и списка бакетов.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `Provider.provider`:
+
+```python
+provider: str = Field(description='Имя для GET /buckets и POST /scans.')
+```
+
+Поле/константа `Provider.endpoint`:
+
+```python
+endpoint: str = Field(description='Доверенный HTTPS-адрес S3.')
+```
+
+Поле/константа `Provider.region`:
+
+```python
+region: str = Field(description='Регион подписи запросов.')
+```
+
+Поле/константа `Provider.addressing_style`:
+
+```python
+addressing_style: Literal['path', 'virtual'] = Field(description='Имя бакета в пути или в поддомене.')
+```
+
+### Класс `Advice`
+
+[Определение](../src/cloud_audit/openapi.py#L95)
+
+Локальная подсказка по найденной проблеме.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `Advice.problem`:
+
+```python
+problem: str = Field(description='Что обнаружено и насколько это подтверждено.')
+```
+
+Поле/константа `Advice.fix`:
+
+```python
+fix: str = Field(description='Предлагаемые действия администратора.')
+```
+
+Поле/константа `Advice.verify`:
+
+```python
+verify: str = Field(description='Как проверить результат после ручного исправления.')
+```
+
+### Класс `BucketAdvice`
+
+[Определение](../src/cloud_audit/openapi.py#L102)
+
+Одно правило на бакет. Подтверждённое нарушение имеет приоритет над риском.
+
+Базовые классы: `Advice`.
+
+Поле/константа `BucketAdvice.rule_id`:
+
+```python
+rule_id: str = Field(description='Идентификатор из GET /rules.')
+```
+
+Поле/константа `BucketAdvice.status`:
+
+```python
+status: Literal['confirmed_violation', 'potential_risk'] = Field(description='Степень подтверждения проблемы.')
+```
+
+Поле/константа `BucketAdvice.objects`:
+
+```python
+objects: list[str] | None = Field(None, description='Только при подтверждённом чтении. Ключи объектов с успешной анонимной пробой.')
+```
+
+### Класс `ScanSummary`
+
+[Определение](../src/cloud_audit/openapi.py#L109)
+
+Сводные счётчики, включая бакеты с неполным охватом.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `ScanSummary.buckets_checked`:
+
+```python
+buckets_checked: int = Field(description='Число бакетов в сводке.')
+```
+
+Поле/константа `ScanSummary.violations`:
+
+```python
+violations: int = Field(description='Число уникальных пар бакет/правило со статусом confirmed_violation на любом этапе.')
+```
+
+### Класс `BucketResponse`
+
+[Определение](../src/cloud_audit/openapi.py#L116)
+
+Внешние пробы, статус внутреннего аудита и подсказки для одного бакета.
+
+Базовые классы: `BucketScanResult`.
+
+Поле/константа `BucketResponse.internal_report_id`:
+
+```python
+internal_report_id: Annotated[str | None, Field(description='ID для /reports. null, если отчёт не создан.')]
+```
+
+Поле/константа `BucketResponse.external_status`:
+
+```python
+external_status: Literal['complete', 'incomplete', 'failed']
+```
+
+Поле/константа `BucketResponse.internal_status`:
+
+```python
+internal_status: Literal['complete', 'incomplete', 'failed', 'skipped']
+```
+
+Поле/константа `BucketResponse.advice`:
+
+```python
+advice: list[BucketAdvice]
+```
+
+### Класс `ScanResponse`
+
+[Определение](../src/cloud_audit/openapi.py#L125)
+
+Сохранённые данные запуска с вычисляемой сводкой и признаком неполного охвата.
+
+Базовые классы: `ScanRun`.
+
+Поле/константа `ScanResponse.id`:
+
+```python
+id: Annotated[str, Field(description='ID сводки для GET /scans/{scan_id}.', examples=[SCAN_ID])]
+```
+
+Поле/константа `ScanResponse.authenticated`:
+
+```python
+authenticated: Annotated[bool, Field(description='Запрошен подписанный этап. Успех проверяйте по internal_status.')]
+```
+
+Поле/константа `ScanResponse.buckets`:
+
+```python
+buckets: tuple[BucketResponse, ...]
+```
+
+Поле/константа `ScanResponse.incomplete`:
+
+```python
+incomplete: Annotated[bool, Field(description='Есть неполный этап, ошибка выбора или ограничение охвата.')] = field()
+```
+
+Поле/константа `ScanResponse.summary`:
+
+```python
+summary: ScanSummary
+```
+
+### Класс `ReportFinding`
+
+[Определение](../src/cloud_audit/openapi.py#L135)
+
+Вывод правила с доказательствами, риском и необязательной русской подсказкой.
+
+Базовые классы: `Finding`.
+
+Поле/константа `ReportFinding.status`:
+
+```python
+status: Literal['passed', 'confirmed_violation', 'potential_risk', 'insufficient_data', 'not_applicable']
+```
+
+Поле/константа `ReportFinding.advice`:
+
+```python
+advice: Advice | None = None
+```
+
+### Класс `ReportResponse`
+
+[Определение](../src/cloud_audit/openapi.py#L142)
+
+Внутренний отчёт одного бакета. Для идентификации S3 учитывайте resource_namespace.
+
+Базовые классы: `SecurityReport`.
+
+Поле/константа `ReportResponse.id`:
+
+```python
+id: Annotated[str, Field(description='ID отчёта для чтения и сравнения.', examples=[BEFORE])]
+```
+
+Поле/константа `ReportResponse.results`:
+
+```python
+results: tuple[ReportFinding, ...]
+```
+
+Поле/константа `_ERRORS`:
+
+```python
+_ERRORS = {401: ('Нужен один действительный токен службы. Проверьте Authorize.', 'Invalid API key'), 403: ('Профиль или хотя бы один бакет вне списка разрешений.', 'Bucket outside allowed scope'), 404: ('Сохранённые данные недоступны. Проверьте тип ID, его формат и установку службы.', 'Report unavailable'), 422: ('Проверьте параметры, типы полей и согласованность режима. Регион должен совпадать с профилем.', 'Invalid parameters or credentials mode'), 429: ('Уже выполняется сканирование. Дождитесь его завершения и повторите запрос.', 'Scan already running'), 500: ('Не удалось сформировать сводку. Проверьте доступность хранилища состояния на сервере.', 'Scan failed')}
+```
+
+### Функция/метод `operation`
+
+[Определение](../src/cloud_audit/openapi.py#L159)
+
+Описывает ответы без повторной сериализации сохранённых объектов при выдаче.
+
+```python
+def operation(tag, summary, model, success, *errors, example=None)
+```
+
+Поле/константа `_BUCKET`:
+
+```python
+_BUCKET = 'coursework-private'
+```
+
+Поле/константа `_ENDPOINT`:
+
+```python
+_ENDPOINT = 'https://hb.ru-msk.vkcloud-storage.ru'
+```
+
+Поле/константа `_RESOURCE`:
+
+```python
+_RESOURCE = dict(id=_BUCKET, name=_BUCKET)
+```
+
+Поле/константа `_T1`:
+
+```python
+_T1 = '2026-01-15T10:00:00+00:00'
+```
+
+Поле/константа `_T2`:
+
+```python
+_T2 = '2026-01-15T11:00:00+00:00'
+```
+
+Поле/константа `_OBJECT`:
+
+```python
+_OBJECT = 'example.txt'
+```
+
+Поле/константа `_RULE`:
+
+```python
+_RULE = 'anonymous-read'
+```
+
+Поле/константа `_POLICY`:
+
+```python
+_POLICY = dict(data_sensitivity='unknown', required_controls=['versioning'], allowed_external_accounts=[], required_permissions=[], exceptions=[], trusted_project_ids=[])
+```
+
+Поле/константа `_PROBE`:
+
+```python
+_PROBE = dict(operation='read', target=_OBJECT, outcome='allowed', http_status=206, checked_at=_T1, preparation='none', cleanup='not_needed')
+```
+
+Поле/константа `_FINDING`:
+
+```python
+_FINDING = dict(rule_id=_RULE, status='confirmed_violation', explanation='Unsigned read succeeded.', evidence=[dict(field='read', source='unsigned_request', observation_status='allowed', value='206')], risk=dict(level='high', score=6, likelihood=3, impact=2, rationale='Public read confirmed.', affected_operations=['read'], model_version=1), recommendation='Review public read permissions.', verification='Repeat the unsigned read.', limitations=['only_tested_requests'])
+```
+
+Поле/константа `_ADVICE`:
+
+```python
+_ADVICE = dict(problem='Без авторизации удалось прочитать данные объекта.', fix='Проверьте публичные разрешения в политике бакета и ACL объекта.', verify='Повторите аудит того же объекта после исправления.')
+```
+
+Поле/константа `_DISCOVERY`:
+
+```python
+_DISCOVERY = dict(keys=[_OBJECT], status='complete', limit=5)
+```
+
+Поле/константа `_SCAN_EXAMPLE`:
+
+```python
+_SCAN_EXAMPLE = dict(id=SCAN_ID, schema_version=1, namespace=_ENDPOINT, started_at=_T1, completed_at='2026-01-15T10:00:02+00:00', selection_source='explicit', selection_status='complete', max_objects=5, authenticated=True, buckets=[dict(bucket=_BUCKET, external_status='complete', external=dict(probes=[_PROBE], discovery=dict(_DISCOVERY, source='anonymous')), external_findings=[_FINDING], internal_status='complete', internal_report_id=BEFORE, internal_discovery=dict(_DISCOVERY, source='authenticated'), errors=[], limitations=[], target=dict(name=_BUCKET, object_keys=[], allow_mutations=False, allow_residue=False, policy=_POLICY), advice=[dict(_ADVICE, rule_id=_RULE, status='confirmed_violation', objects=[_OBJECT])])], errors=[], incomplete=False, summary=dict(buckets_checked=1, violations=1))
+```
+
+Поле/константа `_CONTEXT`:
+
+```python
+_CONTEXT = dict(snapshot_id='3' * 32, resource_namespace=_ENDPOINT, ruleset_version='1', scope='bucket_and_selected_objects', object_keys=[_OBJECT], policy=_POLICY, collection_status='complete_for_scope', evaluation_status='complete')
+```
+
+Поле/константа `_REPORT_EXAMPLE`:
+
+```python
+_REPORT_EXAMPLE = dict(_CONTEXT, id=BEFORE, schema_version=3, mode='vk', resource=_RESOURCE, snapshot_collected_at=_T1, evaluated_at='2026-01-15T10:00:01+00:00', limitations=[], results=[dict(_FINDING, advice=_ADVICE)])
+```
+
+Поле/константа `_COMPARE_EXAMPLE`:
+
+```python
+_COMPARE_EXAMPLE = dict(before_id=BEFORE, after_id=AFTER, before_resource=_RESOURCE, after_resource=_RESOURCE, before_observed_at=_T1, after_observed_at=_T2, comparable=True, reasons=[], before_context=_CONTEXT, after_context=dict(_CONTEXT, snapshot_id='4' * 32), changes=[dict(rule_id=_RULE, change='resolved', reason='Fresh comparable evidence no longer reports the finding', before=_FINDING, after=dict(_FINDING, status='passed', explanation='Unsigned read denied.', evidence=[dict(field='read', source='unsigned_request', observation_status='denied', value='403')], risk=dict(level='none', score=0, likelihood=0, impact=0, rationale='No finding for this rule', affected_operations=['read'], model_version=1)))])
+```
+
+Поле/константа `_HISTORY_EXAMPLE`:
+
+```python
+_HISTORY_EXAMPLE = dict(total=1, limit=20, offset=0, entries=[dict(id=BEFORE, mode='vk', resource=_RESOURCE, observed_at=_T1, recorded_at='2026-01-15T10:00:02+00:00', run_status='complete', selected_rules=[_RULE], status_counts={'confirmed_violation': 1}, resource_namespace=_ENDPOINT)])
+```
+
+Поле/константа `HEALTH`:
+
+```python
+HEALTH = operation('Состояние', 'Проверить доступность службы', Health, 'Процесс отвечает.', example={'status': 'ok', 'version': __version__})
+```
+
+Поле/константа `PROVIDERS`:
+
+```python
+PROVIDERS = operation('Подготовка', 'Получить профили S3', list[Provider], 'Разрешённые подключения.', 401, example=[dict(provider='vk_cloud', endpoint='https://hb.ru-msk.vkcloud-storage.ru', region='us-east-1', addressing_style='path')])
+```
+
+Поле/константа `BUCKETS`:
+
+```python
+BUCKETS = operation('Подготовка', 'Узнать разрешённые бакеты профиля', list[str], 'Имена бакетов.', 401, 403, 422, example=['coursework-private', 'coursework-public'])
+```
+
+Поле/константа `RULES`:
+
+```python
+RULES = operation('Подготовка', 'Получить идентификаторы правил', list[str], 'Правила внутреннего аудита.', 401, example=[rule.id for rule in default_rules()])
+```
+
+Поле/константа `SCAN`:
+
+```python
+SCAN = operation('Сканирование', 'Запустить аудит бакетов', ScanResponse, 'Сводка завершённого запуска, возможно неполная.', 401, 403, 422, 429, 500, example=_SCAN_EXAMPLE)
+```
+
+Поле/константа `SAVED`:
+
+```python
+SAVED = operation('Сканирование', 'Открыть сохранённую сводку', ScanResponse, 'Сводка с рекомендациями.', 401, 404, 422, example=_SCAN_EXAMPLE)
+```
+
+Поле/константа `REPORT`:
+
+```python
+REPORT = operation('Отчёты', 'Прочитать внутренний отчёт', ReportResponse, 'Результаты правил и доказательства.', 401, 404, 422, example=_REPORT_EXAMPLE)
+```
+
+Поле/константа `MARKDOWN`:
+
+```python
+MARKDOWN = operation('Отчёты', 'Получить отчёт в Markdown', None, 'Текст Markdown в UTF-8.', 401, 404, 422, example='# Security audit report\n\n## anonymous-read\n\n**Как исправить**\n\nПроверьте ACL объекта.')
+```
+
+Поле/константа `HISTORY`:
+
+```python
+HISTORY = operation('История и сравнение', 'Найти внутренние отчёты', HistoryPage, 'Страница истории и общее число записей.', 401, 422, example=_HISTORY_EXAMPLE)
+```
+
+Поле/константа `COMPARE`:
+
+```python
+COMPARE = operation('История и сравнение', 'Сравнить два аудита', ReportComparison, 'Сопоставимость и изменения по правилам.', 401, 404, 422, example=_COMPARE_EXAMPLE)
 ```
 
 ## `src/cloud_audit/providers/__init__.py`

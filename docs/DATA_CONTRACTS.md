@@ -10,7 +10,7 @@
 
 ## Настройки
 
-`Settings`: environment — development/test/production; log_level — DEBUG/INFO/WARNING/ERROR/CRITICAL; state_dir — выделенный Path локального состояния. EnvironmentReport содержит только status=ok и первые два значения. S3Settings хранит endpoint_url, region подписи, access_key, secret_key; два последних исключены из repr.
+`Settings`: environment — development/test/production; log_level — DEBUG/INFO/WARNING/ERROR/CRITICAL; state_dir — выделенный Path локального состояния. EnvironmentReport содержит только status=ok и первые два значения. S3Settings хранит endpoint_url, region подписи, addressing_style, access_key, secret_key; два последних исключены из repr.
 
 | Переменная | По умолчанию | Проверка |
 |---|---|---|
@@ -127,12 +127,12 @@ JsonSnapshotRepository проверяет схему и лимит 2 МиБ, п�
 
 Экспорт создаётся с O_EXCL/0600, не перезаписывает файл, выполняет fsync и удаляет незавершённый файл при ошибке. Фильтр отчёта помечается is_filtered_view/view_filters/full_result_count и не меняет хранимые данные/общую оценку. Markdown экранирует внешние значения и подбирает безопасное ограждение JSON.
 
-## Совместимость после рефакторинга
+## Состояние HTTP-службы
 
-CLI-команды, JSON-форматы, идентификаторы, пути состояния и SQLite-схема сохранены. Внутренние Python-import пути изменены, старые пакеты и реэкспортные заглушки удалены; локальные скрипты и тесты переведены на новые имена. Внешним скриптам, импортировавшим старые внутренние модули, требуется обновить import. Сохранённые данные импортов Python не содержат и миграции из-за переноса не требуют.
+Для API к корню CLI добавляется каталог `api`. В Docker данные находятся в `/state/api/data`. Сводка и внутренний отчёт хранятся отдельно. Поля HTTP-ответов `advice` и `summary` вычисляются при чтении, см. [API](API.md).
 
 ## Многоцелевой ScanRun v1
 
 Контракты models/scanning.py и все их поля добавлены в CODE_REFERENCE. ScanTarget задаёт имя/известные ключи/политику/разрешения конкретного бакета; ProbeResult — только один unsigned-факт с HTTP/временем/эффектом и отдельной подготовкой/уборкой. ObjectDiscovery явно хранит source, keys, limit, complete/limited/failed и безопасную ошибку. ExternalResult объединяет пробы с анонимным охватом; BucketScanResult сохраняет внешние находки, внутренний статус/ID отчёта и обе границы охвата. ScanRun содержит UUID/schema_version/namespace/время/источник и полноту выбора/max_objects/authenticated, результаты бакетов и ошибки. Вычисляемый incomplete добавляется в CLI-представление, не хранится как независимое доверенное поле.
 
-Сводки хранятся в STATE_DIR/data/scans/UUID.json (0700/0600, атомарно без перезаписи, до 32 МиБ). Декодер восстанавливает только заданные dataclass/tuple/скаляры, отклоняет неизвестные поля/версии/типы и несогласованные находки/риск относительно проб. Это не цифровая подпись. Ссылки на внутренние SecurityReport ведут в прежнюю SQLite, её схема не менялась. Полное описание новых параметров, кодов, остатков и схемы файла целей: [STAGED_SCAN.md](STAGED_SCAN.md).
+Сводки хранятся в STATE_DIR/data/scans/UUID.json (0700/0600, атомарно без перезаписи, до 32 МиБ). Декодер восстанавливает только заданные dataclass/tuple/скаляры, отклоняет неизвестные поля/версии/типы и несогласованные находки/риск относительно проб. Это не цифровая подпись. Ссылки на внутренние SecurityReport ведут в прежнюю SQLite, её схема не менялась. Пример файла целей — [scan-targets.example.json](../scan-targets.example.json).

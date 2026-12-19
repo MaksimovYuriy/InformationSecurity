@@ -6,6 +6,7 @@ Cloud Audit — один Python-пакет `cloud_audit` с двумя инте�
 
 | Каталог/файл | Что находится внутри | Почему выделено |
 |---|---|---|
+| `openapi.py` | Описание ответов, параметров и учебных примеров Swagger | Расширяет представление моделей для документации без изменения формата хранения |
 | `api.py` | HTTP API, проверка ключа службы, Swagger UI, сборка зависимостей | HTTP-контракты изолированы от прикладных сервисов |
 | `cli.py`, `scan_cli.py`, `__main__.py` | Команды, сборка зависимостей, представление результата и exit code | Правило не должно разбирать аргументы консоли |
 | `configuration/` | Переменные окружения и пользовательская политика аудита | Ошибки конфигурации отделены от сетевых сбоев; SDK не ищет ключи неявно |
@@ -18,10 +19,15 @@ Cloud Audit — один Python-пакет `cloud_audit` с двумя инте�
 | `interfaces.py` | Protocol-контракты зависимостей | Сервис принимает нужные операции, а не создаёт SDK/SQLite самостоятельно |
 | `errors.py` | AuditError и ConfigurationError | Общие ошибки не требуют импорта сервиса или адаптера |
 
-Старые `domain`, `application`, `infrastructure` заменены указанными предметными названиями. Принципы Clean Architecture сохранены: зависимости от внешних инструментов идут через контракты к моделям и логике, независимо от названий каталогов.
+Предметные модели и правила не зависят от HTTP, CLI, SDK и SQLite. Внешние зависимости сервисы получают через контракты.
 
 ```mermaid
 flowchart TD
+    API[FastAPI] --> SERVICES
+    API --> PROVIDERS
+    API --> STORAGE
+    API --> CONFIG
+    API --> REPORTS
     CLI[CLI: команды и сборка] --> CONFIG[configuration: настройки]
     CLI --> SERVICES[services: сценарии]
     CLI --> PROVIDERS[providers: S3 и demo]
@@ -51,7 +57,7 @@ flowchart TD
 
 ## Ступенчатый многоцелевой сценарий
 
-ScanService оркестрирует независимые внешний и внутренний этапы через ExternalInspection, ScanProvider и ScanRunRepository. ExternalInspector отвечает за unsigned-факты, MutationProber — за искусственные цели/эффект/уборку, ObjectEnumerator — за ограниченное перечисление. Сводки хранятся JsonScanRepository отдельно от прежних SQLite-отчётов. После внешних проб SnapshotService.enrich сохраняет новый воспроизводимый снимок перед обычным SecurityAuditService. CLI-сборка нового сценария находится в scan_cli.py, форматирование — reports/scanning.py. Полный контракт и режимы — [STAGED_SCAN.md](STAGED_SCAN.md).
+ScanService оркестрирует независимые внешний и внутренний этапы через ExternalInspection, ScanProvider и ScanRunRepository. ExternalInspector отвечает за unsigned-факты, MutationProber — за искусственные цели/эффект/уборку, ObjectEnumerator — за ограниченное перечисление. Сводки хранятся JsonScanRepository отдельно от прежних SQLite-отчётов. После внешних проб SnapshotService.enrich сохраняет новый воспроизводимый снимок перед обычным SecurityAuditService. CLI-сборка нового сценария находится в scan_cli.py, форматирование — reports/scanning.py. См. [порядок сканирования](SCANNING.md).
 
 ## Где находится логика
 
@@ -101,6 +107,6 @@ ProfileService.simulate проверяет `mode=demo` до вызова дем�
 
 Новый провайдер: реализовать получение независимых наблюдений и namespace в `providers/`, подключить в точке сборки. Семантику его ACL нельзя автоматически считать совпадающей с VK S3: правила нужно отдельно проверить.
 
-Другой интерфейс запуска: вызывать те же сервисы с внедрёнными реализациями. Не переносить в него алгоритмы правил. Веб-интерфейс и ИИ пока не реализованы; выбор Cloud.ru/MCP/Docker относится к итерации 12.
+Русские рекомендации собираются в `reports/remediation.py` при формировании ответа. При добавлении правила обновите подсказки, [описание проверки](SCANNING.md) и тесты. Подключения к ИИ нет.
 
 Полный перечень файлов, классов, методов, аргументов и констант: [CODE_REFERENCE.md](CODE_REFERENCE.md).
