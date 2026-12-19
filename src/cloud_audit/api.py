@@ -24,6 +24,7 @@ from cloud_audit.configuration.profiles import load_profiles
 from cloud_audit.providers.external import ExternalInspector
 from cloud_audit.providers.s3 import S3Provider
 from cloud_audit.reports.formatting import render_markdown
+from cloud_audit.reports.remediation import advice_for, bucket_advice
 from cloud_audit.rules.engine import RuleEngine
 from cloud_audit.rules.registry import default_rules
 from cloud_audit.services.audit import SecurityAuditService
@@ -151,18 +152,20 @@ def create_app(environment=None):
 
     def view(run):
         """Сохраняет структуру CLI и добавляет счётчик подтверждённых нарушений без дублей этапов."""
+        data = asdict(run)
         violations = set()
-        for row in run.buckets:
-            findings = row.external_findings
-            if row.internal_report_id:
-                findings += reports.get(row.internal_report_id).results
-            violations.update((row.bucket, f.rule_id) for f in findings if f.status == 'confirmed_violation')
-        return dict(asdict(run), incomplete=run.incomplete,
+        for row in data['buckets']:
+            rid = row['internal_report_id']
+            internal = [asdict(f) for f in reports.get(rid).results] if rid else []
+            row['advice'] = bucket_advice(row, internal)
+            violations.update((row['bucket'], f['rule_id']) for f in (*row['external_findings'], *internal)
+                              if f['status'] == 'confirmed_violation')
+        return dict(data, incomplete=run.incomplete,
                     summary={'buckets_checked': len(run.buckets), 'violations': len(violations)})
 
     @router.post('/scans')
     def scan(body: ScanRequest):
-        """Синхронный аудит. Сохраните id сводки и internal_report_id каждого внутреннего отчёта."""
+        """Синхронный аудит. В buckets[].advice указаны проблемы и способы исправления. Сохраните id сводки и internal_report_id каждого внутреннего отчёта."""
         profile = profile_for(body.provider)
         allowed = profile.targets
         if body.region is not None and body.region != profile.region:
@@ -199,7 +202,12 @@ def create_app(environment=None):
     @router.get('/reports/{report_id}')
     def report(report_id: str):
         """Полный внутренний отчёт по internal_report_id."""
-        return asdict(reports.get(report_id))
+        data = asdict(reports.get(report_id))
+        for finding in data['results']:
+            guidance = advice_for(finding['rule_id'], finding['status'])
+            if guidance:
+                finding['advice'] = guidance
+        return data
 
     @router.get('/reports/{report_id}/markdown', response_class=PlainTextResponse)
     def markdown(report_id: str):

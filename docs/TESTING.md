@@ -8,7 +8,7 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python scripts/build_code_reference.py --check
 ```
 
-Все тесты — стандартный unittest. Реальная сеть в наборе не используется: адаптеры получают Mock/Stubber, CLI запускается отдельными процессами. Живой стенд запускается явно по USER_GUIDE. После подключения API все 182 теста прошли, включая восемь сценариев test_api.py с TestClient и тестовыми ответами S3. Сводка доказательств — [EXPERIMENTS.md](EXPERIMENTS.md).
+Все тесты — стандартный unittest. Реальная сеть в наборе не используется: адаптеры получают Mock/Stubber, CLI запускается отдельными процессами. Живой стенд запускается явно по USER_GUIDE. После подключения API все 184 теста прошли, включая восемь сценариев test_api.py с TestClient и тестовыми ответами S3. Сводка доказательств — [EXPERIMENTS.md](EXPERIMENTS.md).
 
 Отдельный файл: `PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -p test_report_comparison.py -v`. Имена отражают поведение, не историю разработки. Старый одноразовый run_iteration09.py удалён; приёмка теперь обычный test_acceptance.py.
 

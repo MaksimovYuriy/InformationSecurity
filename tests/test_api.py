@@ -71,6 +71,12 @@ class ApiTests(unittest.TestCase):
             rid = response.json()['buckets'][0]['internal_report_id']
             ids.append(rid)
             self.assertEqual(len(self.client.get('/reports/'+rid).json()['results']), 8)
+            bucket = response.json()['buckets'][0]
+            self.assertIn('bucket-versioning-enabled', [a['rule_id'] for a in bucket['advice']])
+            self.assertEqual(self.client.get('/scans/'+response.json()['id']).json(), response.json())
+            report = self.client.get('/reports/'+rid).json()
+            self.assertTrue(report['results'][0]['advice']['fix'])
+            self.assertIn('Как исправить', self.client.get('/reports/'+rid+'/markdown').text)
             self.assertEqual(self.client.get('/reports/'+rid+'/markdown').status_code, 200)
         self.assertEqual(signed.call_args.args[0].access_key, self.keys['access_key_id'])
         self.assertEqual(self.client.get('/history').json()['total'], 2)

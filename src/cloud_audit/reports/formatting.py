@@ -89,7 +89,12 @@ def render_markdown(data):
         lines.append('| ' + ' | '.join(safe(value) for value in (row['rule_id'], row['status'], risk.get('level'),
             risk.get('score'), row.get('exception_reason'))) + ' |')
     for row in data['results']:
-        lines += ['', '## ' + safe(row['rule_id']), '', safe(row['explanation']), '',
+        lines += ['', '## ' + safe(row['rule_id'])]
+        if advice := row.get('advice'):
+            lines += ['', '**Что обнаружено**', '', safe(advice['problem']),
+                      '', '**Как исправить**', '', safe(advice['fix']),
+                      '', '**Как проверить**', '', safe(advice['verify'])]
+        lines += ['', safe(row['explanation']), '',
                   '**Recommendation:** ' + safe(row.get('recommendation')), '',
                   '**Verification:** ' + safe(row.get('verification')), '', '**Evidence:**', '', code(row.get('evidence', [])),
                   '', '**Rule limitations:**', '', code(row.get('limitations', []))]

@@ -32,11 +32,11 @@ __version__ = '0.1.0'
 
 [Исходный файл](../src/cloud_audit/api.py)
 
-Зависимости: `dataclasses`, `os`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `importlib.resources`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.formatting`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
+Зависимости: `dataclasses`, `os`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `importlib.resources`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.formatting`, `cloud_audit.reports.remediation`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
 
 ### Класс `Credentials`
 
-[Определение](../src/cloud_audit/api.py#L39)
+[Определение](../src/cloud_audit/api.py#L40)
 
 Пара S3 только для внутреннего этапа.
 
@@ -62,7 +62,7 @@ secret_access_key: SecretStr = Field(min_length=1, max_length=512)
 
 ### Класс `ScanRequest`
 
-[Определение](../src/cloud_audit/api.py#L46)
+[Определение](../src/cloud_audit/api.py#L47)
 
 Без credentials выполняется только внешняя проверка. Укажите разрешённые имена из GET /buckets.
 
@@ -112,7 +112,7 @@ max_objects: int = Field(default=20, ge=1, le=20)
 
 ### Функция/метод `ScanRequest.validate_scope`
 
-[Определение](../src/cloud_audit/api.py#L58)
+[Определение](../src/cloud_audit/api.py#L59)
 
 Не допускает повторы, неявное понижение режима и непечатаемые ключи.
 
@@ -122,7 +122,7 @@ def validate_scope(self)
 
 ### Класс `Comparison`
 
-[Определение](../src/cloud_audit/api.py#L72)
+[Определение](../src/cloud_audit/api.py#L73)
 
 ID двух внутренних отчётов в хронологическом порядке.
 
@@ -148,7 +148,7 @@ after_id: str = Field(pattern='^[0-9a-f]{32}$')
 
 ### Функция/метод `create_app`
 
-[Определение](../src/cloud_audit/api.py#L79)
+[Определение](../src/cloud_audit/api.py#L80)
 
 Создаёт приложение с отдельным состоянием и обязательной конфигурацией доступа.
 
@@ -158,7 +158,7 @@ def create_app(environment=None)
 
 ### Функция/метод `create_app.docs`
 
-[Определение](../src/cloud_audit/api.py#L98)
+[Определение](../src/cloud_audit/api.py#L99)
 
 Локальный Swagger без передачи схемы внешнему валидатору.
 
@@ -168,7 +168,7 @@ def docs()
 
 ### Функция/метод `create_app.health`
 
-[Определение](../src/cloud_audit/api.py#L106)
+[Определение](../src/cloud_audit/api.py#L107)
 
 Состояние процесса без обращения к облаку.
 
@@ -178,7 +178,7 @@ def health()
 
 ### Функция/метод `create_app.authorize`
 
-[Определение](../src/cloud_audit/api.py#L120)
+[Определение](../src/cloud_audit/api.py#L121)
 
 Принимает один из двух заголовков и отклоняет неоднозначные запросы.
 
@@ -188,7 +188,7 @@ def authorize(request: Request, token=Security(APIKeyHeader(name='X-API-Key', au
 
 ### Функция/метод `create_app.profile_for`
 
-[Определение](../src/cloud_audit/api.py#L130)
+[Определение](../src/cloud_audit/api.py#L131)
 
 Запрещает неизвестные подключения до создания SDK-клиентов.
 
@@ -198,7 +198,7 @@ def profile_for(name)
 
 ### Функция/метод `create_app.providers`
 
-[Определение](../src/cloud_audit/api.py#L137)
+[Определение](../src/cloud_audit/api.py#L138)
 
 Доверенные S3-подключения. Список задаёт администратор.
 
@@ -208,7 +208,7 @@ def providers()
 
 ### Функция/метод `create_app.buckets`
 
-[Определение](../src/cloud_audit/api.py#L143)
+[Определение](../src/cloud_audit/api.py#L144)
 
 Список разрешений выбранного профиля без запроса ListBuckets.
 
@@ -218,7 +218,7 @@ def buckets(provider: str='vk_cloud')
 
 ### Функция/метод `create_app.rules`
 
-[Определение](../src/cloud_audit/api.py#L148)
+[Определение](../src/cloud_audit/api.py#L149)
 
 Правила внутреннего аудита.
 
@@ -228,7 +228,7 @@ def rules()
 
 ### Функция/метод `create_app.view`
 
-[Определение](../src/cloud_audit/api.py#L152)
+[Определение](../src/cloud_audit/api.py#L153)
 
 Сохраняет структуру CLI и добавляет счётчик подтверждённых нарушений без дублей этапов.
 
@@ -238,9 +238,9 @@ def view(run)
 
 ### Функция/метод `create_app.scan`
 
-[Определение](../src/cloud_audit/api.py#L164)
+[Определение](../src/cloud_audit/api.py#L167)
 
-Синхронный аудит. Сохраните id сводки и internal_report_id каждого внутреннего отчёта.
+Синхронный аудит. В buckets[].advice указаны проблемы и способы исправления. Сохраните id сводки и internal_report_id каждого внутреннего отчёта.
 
 ```python
 def scan(body: ScanRequest)
@@ -248,7 +248,7 @@ def scan(body: ScanRequest)
 
 ### Функция/метод `create_app.saved`
 
-[Определение](../src/cloud_audit/api.py#L195)
+[Определение](../src/cloud_audit/api.py#L198)
 
 Сводка с результатами внешней проверки и ссылками на внутренние отчёты.
 
@@ -258,7 +258,7 @@ def saved(scan_id: str)
 
 ### Функция/метод `create_app.report`
 
-[Определение](../src/cloud_audit/api.py#L200)
+[Определение](../src/cloud_audit/api.py#L203)
 
 Полный внутренний отчёт по internal_report_id.
 
@@ -268,7 +268,7 @@ def report(report_id: str)
 
 ### Функция/метод `create_app.markdown`
 
-[Определение](../src/cloud_audit/api.py#L205)
+[Определение](../src/cloud_audit/api.py#L213)
 
 Внутренний отчёт в Markdown.
 
@@ -278,7 +278,7 @@ def markdown(report_id: str)
 
 ### Функция/метод `create_app.page`
 
-[Определение](../src/cloud_audit/api.py#L210)
+[Определение](../src/cloud_audit/api.py#L218)
 
 История внутренних аудитов.
 
@@ -288,7 +288,7 @@ def page(limit: int=Query(50, ge=1, le=500), offset: int=Query(0, ge=0, le=10000
 
 ### Функция/метод `create_app.compare`
 
-[Определение](../src/cloud_audit/api.py#L215)
+[Определение](../src/cloud_audit/api.py#L223)
 
 Сравнение двух внутренних отчётов.
 
@@ -2917,13 +2917,51 @@ def render_markdown(data)
 
 ### Функция/метод `write_document`
 
-[Определение](../src/cloud_audit/reports/formatting.py#L101)
+[Определение](../src/cloud_audit/reports/formatting.py#L106)
 
 Создаёт новый файл 0600 через O_EXCL, записывает/синхронизирует текст; удаляет незавершённый
 файл при ошибке.
 
 ```python
 def write_document(path: Path, content: str) -> None
+```
+
+## `src/cloud_audit/reports/remediation.py`
+
+Локальные рекомендации для отображения результатов. Исходные находки не изменяются.
+
+[Исходный файл](../src/cloud_audit/reports/remediation.py)
+
+Поле/константа `_PUBLIC`:
+
+```python
+_PUBLIC = {'anonymous-read': ('получить данные проверенных объектов', 'Проверьте разрешение s3:GetObject в политике бакета и списки доступа (ACL) этих объектов. Если файлы должны быть закрыты, уберите публичное чтение. Запрет просмотра списка файлов сам по себе их не закроет.', 'Повторите аудит тех же объектов. Убедитесь, что чтение без ключей запрещено, а приложение по-прежнему читает файлы.'), 'anonymous-list': ('увидеть список объектов в бакете', 'Проверьте s3:ListBucket и ACL бакета. Если список должен быть закрыт, оставьте просмотр только нужным пользователям и приложениям.', 'Повторите внешнюю проверку списка. Отдельно проверьте доступ к файлам по известным именам.'), 'anonymous-write': ('записать тестовый объект', 'Проверьте публичные разрешения s3:PutObject и права записи в ACL бакета. Ограничьте загрузку нужными приложениями и путями.', 'Сверьте права после изменения и повторите аудит. Проверку фактической записи проводите только на разрешённом тестовом стенде.'), 'anonymous-delete': ('удалить тестовый объект из текущего списка', 'Проверьте s3:DeleteObject и права записи в ACL бакета. Оставьте удаление только тем, кому оно необходимо.', 'Повторите аудит прав. Проверку фактического удаления проводите только на специально созданном тестовом объекте.')}
+```
+
+Поле/константа `_CONFIGURATION`:
+
+```python
+_CONFIGURATION = {'bucket-versioning-enabled': ('Версионирование выключено или приостановлено. При перезаписи файла можно потерять предыдущие данные.', 'Если нужно сохранять предыдущие версии, включите версионирование бакета. Согласуйте срок хранения старых версий и расходы.', 'Повторите аудит и проверьте состояние Enabled. На тестовом файле убедитесь, что предыдущая версия доступна.'), 'unapproved-external-access': ('В правах доступа есть внешние получатели, которых нет в списке согласованных. Это ещё не доказывает, что они читали данные.', 'Сверьте получателей в политике бакета и ACL с владельцем данных. Уберите лишние разрешения и уточните список согласованных получателей.', 'Повторите аудит с актуальным списком разрешённых получателей и проверьте, что нужные интеграции работают.'), 'excess-explicit-permissions': ('Выданные права шире набора, необходимого для работы.', 'Сопоставьте действия и пути в политике и ACL с задачами каждого пользователя. Сузьте лишние разрешения, сохранив необходимые операции.', 'Повторите проверку с тем же перечнем необходимых прав и протестируйте работу приложения.'), 'bucket-acl-disabled': ('Списки доступа (ACL) включены. Они могут давать дополнительные права помимо политики бакета. Это само по себе не означает публичный доступ.', 'Выясните, какие приложения зависят от ACL. Перенесите нужные разрешения в политику и отключите ACL, если провайдер и приложения это поддерживают.', 'Проверьте настройки владения объектами, доступ приложений и повторите аудит бакета.')}
+```
+
+### Функция/метод `advice_for`
+
+[Определение](../src/cloud_audit/reports/remediation.py#L43)
+
+Поясняет только обнаруженные проблемы, различая настройку и успешную пробу.
+
+```python
+def advice_for(rule_id, status)
+```
+
+### Функция/метод `bucket_advice`
+
+[Определение](../src/cloud_audit/reports/remediation.py#L60)
+
+Объединяет совпадающие правила, отдавая приоритет подтверждённым нарушениям.
+
+```python
+def bucket_advice(row, internal)
 ```
 
 ## `src/cloud_audit/reports/scanning.py`
