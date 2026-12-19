@@ -18,5 +18,6 @@ class S3Settings:
     region: str
     access_key: str = field(repr=False)
     secret_key: str = field(repr=False)
+    addressing_style: str = "path"
 
 

@@ -1,0 +1,11 @@
+{$AUDIT_DOMAIN:localhost} {
+    request_body {
+        max_size 32KB
+    }
+    header {
+        Cache-Control "no-store"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+    }
+    reverse_proxy api:8000
+}

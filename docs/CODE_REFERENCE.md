@@ -26,6 +26,276 @@ __version__ = '0.1.0'
 
 Зависимости: `cloud_audit.cli`.
 
+## `src/cloud_audit/api.py`
+
+Однопользовательский HTTP-адаптер. Облачные ключи действуют только для одного запроса.
+
+[Исходный файл](../src/cloud_audit/api.py)
+
+Зависимости: `dataclasses`, `os`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `importlib.resources`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.formatting`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
+
+### Класс `Credentials`
+
+[Определение](../src/cloud_audit/api.py#L39)
+
+Пара S3 только для внутреннего этапа.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `Credentials.model_config`:
+
+```python
+model_config = ConfigDict(extra='forbid')
+```
+
+Поле/константа `Credentials.access_key_id`:
+
+```python
+access_key_id: SecretStr = Field(min_length=1, max_length=256)
+```
+
+Поле/константа `Credentials.secret_access_key`:
+
+```python
+secret_access_key: SecretStr = Field(min_length=1, max_length=512)
+```
+
+### Класс `ScanRequest`
+
+[Определение](../src/cloud_audit/api.py#L46)
+
+Без credentials выполняется только внешняя проверка. Укажите разрешённые имена из GET /buckets.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `ScanRequest.model_config`:
+
+```python
+model_config = ConfigDict(extra='forbid', strict=True, json_schema_extra={'example': {'buckets': ['coursework-private'], 'max_objects': 5}})
+```
+
+Поле/константа `ScanRequest.provider`:
+
+```python
+provider: str = Field(default='vk_cloud', min_length=1, max_length=63)
+```
+
+Поле/константа `ScanRequest.region`:
+
+```python
+region: str | None = None
+```
+
+Поле/константа `ScanRequest.buckets`:
+
+```python
+buckets: list[str] = Field(min_length=1, max_length=10)
+```
+
+Поле/константа `ScanRequest.credentials`:
+
+```python
+credentials: Credentials | None = None
+```
+
+Поле/константа `ScanRequest.external_only`:
+
+```python
+external_only: bool | None = None
+```
+
+Поле/константа `ScanRequest.max_objects`:
+
+```python
+max_objects: int = Field(default=20, ge=1, le=20)
+```
+
+### Функция/метод `ScanRequest.validate_scope`
+
+[Определение](../src/cloud_audit/api.py#L58)
+
+Не допускает повторы, неявное понижение режима и непечатаемые ключи.
+
+```python
+def validate_scope(self)
+```
+
+### Класс `Comparison`
+
+[Определение](../src/cloud_audit/api.py#L72)
+
+ID двух внутренних отчётов в хронологическом порядке.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `Comparison.model_config`:
+
+```python
+model_config = ConfigDict(extra='forbid')
+```
+
+Поле/константа `Comparison.before_id`:
+
+```python
+before_id: str = Field(pattern='^[0-9a-f]{32}$')
+```
+
+Поле/константа `Comparison.after_id`:
+
+```python
+after_id: str = Field(pattern='^[0-9a-f]{32}$')
+```
+
+### Функция/метод `create_app`
+
+[Определение](../src/cloud_audit/api.py#L79)
+
+Создаёт приложение с отдельным состоянием и обязательной конфигурацией доступа.
+
+```python
+def create_app(environment=None)
+```
+
+### Функция/метод `create_app.docs`
+
+[Определение](../src/cloud_audit/api.py#L98)
+
+Локальный Swagger без передачи схемы внешнему валидатору.
+
+```python
+def docs()
+```
+
+### Функция/метод `create_app.health`
+
+[Определение](../src/cloud_audit/api.py#L106)
+
+Состояние процесса без обращения к облаку.
+
+```python
+def health()
+```
+
+### Функция/метод `create_app.authorize`
+
+[Определение](../src/cloud_audit/api.py#L120)
+
+Принимает один из двух заголовков и отклоняет неоднозначные запросы.
+
+```python
+def authorize(request: Request, token=Security(APIKeyHeader(name='X-API-Key', auto_error=False)), bearer=Security(HTTPBearer(auto_error=False)))
+```
+
+### Функция/метод `create_app.profile_for`
+
+[Определение](../src/cloud_audit/api.py#L130)
+
+Запрещает неизвестные подключения до создания SDK-клиентов.
+
+```python
+def profile_for(name)
+```
+
+### Функция/метод `create_app.providers`
+
+[Определение](../src/cloud_audit/api.py#L137)
+
+Доверенные S3-подключения. Список задаёт администратор.
+
+```python
+def providers()
+```
+
+### Функция/метод `create_app.buckets`
+
+[Определение](../src/cloud_audit/api.py#L143)
+
+Список разрешений выбранного профиля без запроса ListBuckets.
+
+```python
+def buckets(provider: str='vk_cloud')
+```
+
+### Функция/метод `create_app.rules`
+
+[Определение](../src/cloud_audit/api.py#L148)
+
+Правила внутреннего аудита.
+
+```python
+def rules()
+```
+
+### Функция/метод `create_app.view`
+
+[Определение](../src/cloud_audit/api.py#L152)
+
+Сохраняет структуру CLI и добавляет счётчик подтверждённых нарушений без дублей этапов.
+
+```python
+def view(run)
+```
+
+### Функция/метод `create_app.scan`
+
+[Определение](../src/cloud_audit/api.py#L164)
+
+Синхронный аудит. Сохраните id сводки и internal_report_id каждого внутреннего отчёта.
+
+```python
+def scan(body: ScanRequest)
+```
+
+### Функция/метод `create_app.saved`
+
+[Определение](../src/cloud_audit/api.py#L195)
+
+Сводка с результатами внешней проверки и ссылками на внутренние отчёты.
+
+```python
+def saved(scan_id: str)
+```
+
+### Функция/метод `create_app.report`
+
+[Определение](../src/cloud_audit/api.py#L200)
+
+Полный внутренний отчёт по internal_report_id.
+
+```python
+def report(report_id: str)
+```
+
+### Функция/метод `create_app.markdown`
+
+[Определение](../src/cloud_audit/api.py#L205)
+
+Внутренний отчёт в Markdown.
+
+```python
+def markdown(report_id: str)
+```
+
+### Функция/метод `create_app.page`
+
+[Определение](../src/cloud_audit/api.py#L210)
+
+История внутренних аудитов.
+
+```python
+def page(limit: int=Query(50, ge=1, le=500), offset: int=Query(0, ge=0, le=1000000))
+```
+
+### Функция/метод `create_app.compare`
+
+[Определение](../src/cloud_audit/api.py#L215)
+
+Сравнение двух внутренних отчётов.
+
+```python
+def compare(body: Comparison)
+```
+
 ## `src/cloud_audit/cli.py`
 
 Консольный интерфейс и сборка зависимостей: выбирает сценарий, создаёт адаптеры, выводит результат и
@@ -174,6 +444,64 @@ def parse_audit_policy(data: dict) -> AuditPolicy
 
 ```python
 def load_audit_policy(path: Path | None=None) -> AuditPolicy
+```
+
+## `src/cloud_audit/configuration/profiles.py`
+
+Доверенные S3-подключения сервера. Параметры запроса не определяют сетевой адрес.
+
+[Исходный файл](../src/cloud_audit/configuration/profiles.py)
+
+Зависимости: `dataclasses`, `json`, `re`, `cloud_audit.errors`, `cloud_audit.models.scanning`.
+
+### Класс `StorageProfile`
+
+[Определение](../src/cloud_audit/configuration/profiles.py#L11)
+
+Разрешённые цели и параметры клиента одного S3 endpoint.
+
+Поле/константа `StorageProfile.endpoint`:
+
+```python
+endpoint: str
+```
+
+Поле/константа `StorageProfile.region`:
+
+```python
+region: str
+```
+
+Поле/константа `StorageProfile.addressing_style`:
+
+```python
+addressing_style: str
+```
+
+Поле/константа `StorageProfile.targets`:
+
+```python
+targets: dict[str, ScanTarget]
+```
+
+### Функция/метод `_unique`
+
+[Определение](../src/cloud_audit/configuration/profiles.py#L19)
+
+Отклоняет неоднозначные JSON-конфигурации.
+
+```python
+def _unique(items)
+```
+
+### Функция/метод `load_profiles`
+
+[Определение](../src/cloud_audit/configuration/profiles.py#L26)
+
+Дополняет прежнюю конфигурацию VK явными профилями без облачных секретов.
+
+```python
+def load_profiles(env)
 ```
 
 ## `src/cloud_audit/configuration/targets.py`
@@ -1760,6 +2088,12 @@ access_key: str = field(repr=False)
 
 ```python
 secret_key: str = field(repr=False)
+```
+
+Поле/константа `S3Settings.addressing_style`:
+
+```python
+addressing_style: str = 'path'
 ```
 
 ## `src/cloud_audit/models/snapshot.py`

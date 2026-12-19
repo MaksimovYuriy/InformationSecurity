@@ -37,7 +37,7 @@ class AnonymousProber:
             region_name=settings.region, aws_access_key_id='', aws_secret_access_key='',
             config=Config(signature_version=UNSIGNED, connect_timeout=5, read_timeout=10,
                           retries={'mode': 'standard', 'total_max_attempts': 1},
-                          s3={'addressing_style': 'path'}))
+                          s3={'addressing_style': settings.addressing_style}))
         return cls(client, fixture_client)
 
     def _probe(self, name, source, operation, key=None):

@@ -1,0 +1,8 @@
+**
+!requirements.txt
+!requirements-api.txt
+!src/
+!src/cloud_audit/
+!src/cloud_audit/**/*.py
+**/__pycache__/
+**/.env*

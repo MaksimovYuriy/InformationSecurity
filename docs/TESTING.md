@@ -3,11 +3,12 @@
 ## Запуск
 
 ```bash
+.venv/bin/python -m pip install -r requirements-api.txt
 PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python scripts/build_code_reference.py --check
 ```
 
-Все тесты — стандартный unittest. Реальная сеть в наборе не используется: адаптеры получают Mock/Stubber, CLI запускается отдельными процессами. Живой стенд запускается явно по USER_GUIDE. Полный набор разрешён пользователем для итерации 10.
+Все тесты — стандартный unittest. Реальная сеть в наборе не используется: адаптеры получают Mock/Stubber, CLI запускается отдельными процессами. Живой стенд запускается явно по USER_GUIDE. После подключения API все 182 теста прошли, включая восемь сценариев test_api.py с TestClient и тестовыми ответами S3. Сводка доказательств — [EXPERIMENTS.md](EXPERIMENTS.md).
 
 Отдельный файл: `PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -p test_report_comparison.py -v`. Имена отражают поведение, не историю разработки. Старый одноразовый run_iteration09.py удалён; приёмка теперь обычный test_acceptance.py.
 
@@ -41,12 +42,10 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 | [test_rule_engine.py](../tests/test_rule_engine.py) | Регистрация/выбор правил, применимость, required_data, риск, исключения и расширяемость. | 7 |
 | [test_s3_provider.py](../tests/test_s3_provider.py) | Подключение SDK, страницы бакетов, валидация endpoint/ключей и безопасные ошибки. | 7 |
 | [test_security_workflow.py](../tests/test_security_workflow.py) | Настоящий аудит, строгая политика, самодостаточный отчёт и его проверка/офлайн-чтение. | 6 |
-
 | [test_staged_scan.py](../tests/test_staged_scan.py) | Независимые этапы/бакеты, выбор целей, per-bucket разрешения, обогащённые снимки и восстановление фактов. | 8 |
 | [test_staged_probes.py](../tests/test_staged_probes.py) | Ограниченное перечисление, фактические unsigned-запросы, эффект DELETE, владение/уборка и особенности metadata/null-версии. | 15 |
 | [test_staged_cli.py](../tests/test_staged_cli.py) | Режимы ключей, scan/scan-report, приватность/согласованность сводок и полный pipeline двух бакетов. | 7 |
 | [test_staged_fixture.py](../tests/test_staged_fixture.py) | Ограниченный реальный стенд, owned-уборка и подтверждения операций из отдельных исходных запусков. | 3 |
-
 | [test_local_environment.py](../tests/test_local_environment.py) | Безопасная автозагрузка .env, приоритет окружения, ошибки, CLI и установленный launcher без PYTHONPATH. | 7 |
 
 Всего явно объявлено **174 тестовых методов**. Подсценарии subTest (в том числе 24 сочетания приёмочной матрицы) в это число отдельно не прибавляются.

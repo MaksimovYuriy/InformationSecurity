@@ -40,7 +40,7 @@ class S3Provider:
             aws_access_key_id=settings.access_key, aws_secret_access_key=settings.secret_key,
             config=Config(signature_version='s3v4', connect_timeout=5, read_timeout=10,
                           retries={'mode': 'standard', 'total_max_attempts': 3},
-                          s3={'addressing_style': 'path'}))
+                          s3={'addressing_style': settings.addressing_style}))
         from cloud_audit.providers.anonymous import AnonymousProber
         return cls(client, AnonymousProber.from_settings(settings, client), settings.endpoint_url.rstrip('/').lower())
 
