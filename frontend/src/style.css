@@ -67,3 +67,9 @@ button[aria-pressed=true] {background:#e2ebff;border-color:#305bda}
 .checks th:last-child {width:25%}
 .checks td,.checks th,.badge {font-size:12px;padding:6px 2px}
 }
+.badge[data-state=insufficient_data] {color:#824207;background:#fff1d2}
+.finding-note {display:block;margin-top:6px;color:#52637d;font-size:13px;font-weight:400;max-width:38ch}
+@media(max-width:540px){
+.checks td:has(.finding-note) {vertical-align:top}
+.finding-note {font-size:12px}
+}

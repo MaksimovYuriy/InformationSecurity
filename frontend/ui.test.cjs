@@ -41,6 +41,20 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   report.results = ids.map(rule_id => ({...finding,rule_id}))
   const scan = example('/scans')
   scan.buckets[0].external_findings = report.results.filter(row => row.rule_id.startsWith('anonymous-'))
+  const denied = {source:'get_bucket_versioning', observation_status:'access_denied'}
+  const unsupported = {source:'get_public_access_block', observation_status:'unsupported'}
+  function incomplete(id, evidence, limitations = []) {
+    const row = report.results.find(r => r.rule_id === id)
+    Object.assign(row, {status:'insufficient_data', evidence, limitations, advice:null,
+      risk:{...row.risk,level:'unknown',score:null}})
+  }
+  incomplete('bucket-versioning-enabled',[denied])
+  incomplete('bucket-acl-disabled',[{...denied,source:'get_bucket_ownership_controls'}])
+  incomplete('anonymous-write',[unsupported])
+  incomplete('anonymous-delete',[unsupported,{...denied,source:'get_bucket_policy'}])
+  incomplete('excess-explicit-permissions',[],['required_permissions_baseline_missing'])
+  incomplete('anonymous-list',[{source:'anonymous_list',observation_status:'access_denied'}])
+  report.results.find(r=>r.rule_id==='anonymous-read').evidence.push(denied)
   const comparison = example('/reports/compare')
   const click = name => page.getByRole('button',{name,exact:true}).click()
   await page.unroute(base+'/scans')
@@ -68,6 +82,10 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   const tables = page.locator('.checks')
   assert.equal(await tables.first().locator('tbody tr').count(),2)
   assert.equal(await tables.last().locator('tbody tr').count(),8)
+  const badges = await tables.last().locator('.badge').allTextContents()
+  assert.deepEqual(badges,['Недостаточно прав','Нарушение','Недостаточно данных',
+    'Не поддерживается','Несколько ограничений','Нарушение','Не настроено','Недостаточно прав'])
+  await tables.last().getByText(/Ключу аудитора отказано.*версионирования/).waitFor()
   for(const name of ['Разрешения на анонимную запись','Разрешения на анонимное удаление']){
     assert.equal(await tables.first().getByText(name).count(),0)
     assert.equal(await tables.last().getByText(name).count(),1)
@@ -76,6 +94,7 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   assert.equal(await page.getByText('Как исправить',{exact:true}).count(),1)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await click('Открыть отчёт')
+  await page.getByText(/Ключу аудитора отказано.*версионирования/).waitFor()
   assert.deepEqual(full.credentials,{access_key_id:'synthetic',secret_access_key:'test'})
   const download = page.waitForEvent('download')
   await click('Скачать Markdown')

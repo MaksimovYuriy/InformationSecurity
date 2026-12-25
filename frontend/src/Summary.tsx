@@ -1,3 +1,4 @@
+import { FindingStatus } from './FindingStatus'
 import { useEffect, useState } from 'react'
 import { Raw, status, useSession } from './common'
 import type { Models } from './api'
@@ -67,9 +68,7 @@ function Checks({
             <tr key={row.rule_id}>
               <td>{rule(row.rule_id)}</td>
               <td>
-                <span className="badge" data-state={row.status}>
-                  {status(row.status)}
-                </span>
+                <FindingStatus row={row} />
               </td>
               <td>
                 {text(row.risk.level)}

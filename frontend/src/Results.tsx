@@ -1,35 +1,27 @@
+import { FindingStatus } from './FindingStatus'
 import { useRuleTitle } from './Summary'
 import { useState } from 'react'
 import { Heading, IdField, Raw, status, useSession } from './common'
 import type { Models } from './api'
 
-function Finding({
-  row,
-}: {
-  row: Models['BucketAdvice'] | Models['ReportFinding']
-}) {
-  const advice = 'problem' in row ? row : row.advice
+function Finding({ row }: { row: Models['ReportFinding'] }) {
+  const rule = useRuleTitle()
   return (
     <article>
-      <b>
-        {row.rule_id} · {status(row.status)}
-      </b>
-      <p>{advice?.problem ?? ('explanation' in row && row.explanation)}</p>
-      {'objects' in row &&
-        row.objects?.map((key) => (
-          <p key={key}>
-            <code>{key}</code>
-          </p>
-        ))}
-      {advice && (
+      <h3>{rule(row.rule_id)}</h3>
+      <FindingStatus row={row} />
+      {row.advice ? (
         <>
+          <p>{row.advice.problem}</p>
           <b>Как исправить</b>
-          <p>{advice.fix}</p>
+          <p>{row.advice.fix}</p>
           <b>Как проверить</b>
-          <p>{advice.verify}</p>
+          <p>{row.advice.verify}</p>
         </>
+      ) : (
+        row.status !== 'insufficient_data' && <p>{row.explanation}</p>
       )}
-      {'risk' in row && <Raw data={row} title="Риск и доказательства" />}
+      <Raw data={row} title="Риск и доказательства" />
     </article>
   )
 }
