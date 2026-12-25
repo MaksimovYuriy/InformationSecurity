@@ -4,6 +4,7 @@ Cloud Audit проверяет доступ к S3-совместимым бак�
 
 | Что нужно сделать | С чего начать |
 |---|---|
+| Обновить сервер | [Обновление VPS через SSH](#обновление-vps-через-ssh) |
 | Открыть уже развёрнутую службу | [Подключение с ноутбука](#подключение-с-ноутбука) |
 | Открыть панель управления | [Веб-интерфейс](#веб-интерфейс) |
 | Проверить бакет и объяснить результат | [Аудит через Swagger](#аудит-через-swagger) |
@@ -113,77 +114,14 @@ curl -fsS http://127.0.0.1:8000/health
 
 ## Обновление VPS через SSH
 
-Эта инструкция добавляет панель к уже работающему API со штатным Compose через SSH. Исходники Python и образ API остаются прежними. Доступ к Docker нужен только на VPS. Текущие изменения можно передать без коммита и без GitHub.
-
-**1. На ноутбуке** в Bash или WSL из корня проекта соберите архив. Подставьте адрес и путь к ключу от действующего туннеля.
-
-```bash
-VPS=auditor@vps.example.org
-KEY="$HOME/.ssh/ib_lab"
-tar -czf "$HOME/cloud-ui.tar.gz" compose.yaml Caddyfile \
-  frontend/Dockerfile frontend/.dockerignore frontend/Docker.Caddyfile \
-  frontend/package.json frontend/package-lock.json frontend/index.html \
-  frontend/tsconfig.json frontend/vite.config.ts frontend/src/*.ts frontend/src/*.tsx frontend/src/*.css
-tar -tzf "$HOME/cloud-ui.tar.gz"
-scp -i "$KEY" "$HOME/cloud-ui.tar.gz" "$VPS:cloud-ui.tar.gz"
-ssh -i "$KEY" "$VPS"
-```
-
-В PowerShell для уже собранного архива `dist/cloud-ui.tar.gz` выполните из корня проекта следующие команды. Убедитесь, что архив соответствует обновлению. После редактирования исходников пересоберите его по команде выше.
-
-```powershell
-$Vps = "auditor@vps.example.org"
-$Key = "$env:USERPROFILE\.ssh\ib_lab"
-tar -tzf dist/cloud-ui.tar.gz
-scp -i $Key dist/cloud-ui.tar.gz "${Vps}:cloud-ui.tar.gz"
-ssh -i $Key $Vps
-```
-
-**2. На VPS** перейдите в прежний каталог установки. Для установки по инструкции первого запуска это может быть `~/cloud-audit`. Сохраните прежнее имя проекта Compose, включая параметр `-p`, если он использовался. Убедитесь, что команда `ps` показывает работающий API. Если список пуст, проверьте каталог и имя проекта до продолжения.
+Когда изменения уже в удалённой ветке, подключитесь к VPS и выполните в каталоге клонированного репозитория
 
 ```bash
 cd /opt/cloud-audit
-dc() { sudo docker compose --env-file .env.api "$@"; }
-dc ps
+git pull --ff-only && sudo docker compose --env-file .env.api up -d --build --wait
 ```
 
-Перед переключением дождитесь конца аудита и сделайте защищённую резервную копию тома `state` и `.env.api`, например снимок VPS при остановленном API. Не создавайте токен заново. Для установки с собственным Caddyfile или профилем HTTPS сначала перенесите свои настройки в новый файл, сохранив маршрут на `web:8080`. Ниже приведены команды для стандартной установки через SSH.
-
-**3. Сохраните старую конфигурацию и соберите панель.** Выполняйте следующие команды в той же сессии. При ошибке сборки не переходите к переключению.
-
-```bash
-backup=$(mktemp -d "$HOME/cloud-before-ui.XXXXXX")
-echo "$backup"
-sudo cp compose.yaml Caddyfile "$backup/"
-sudo tar -xzf "$HOME/cloud-ui.tar.gz" --no-same-owner
-dc config --quiet && dc build web
-```
-
-Сохраните выведенный путь для отката. При недоступности Docker Hub для Node.js повторите сборку командой `dc build --build-arg NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine web`. Образ Caddy по-прежнему должен быть доступен.
-
-**4. Переключите сервисы.** При первом обновлении Compose пересоздаст контейнер API, чтобы передать порт 8000 панели. Возможен короткий перерыв. Том истории остаётся подключён к API.
-
-```bash
-dc up -d --no-build --wait
-dc ps
-curl -fsS http://127.0.0.1:8000/health
-curl -fsS http://127.0.0.1:8000/ | grep ui-assets
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/providers
-```
-
-Ожидаются два здоровых сервиса `api` и `web`, статус `ok`, ссылки на файлы панели и код 401 без токена. Через [прежний туннель](#подключение-с-ноутбука) откройте [панель](http://127.0.0.1:18000/), войдите старым токеном и проверьте историю. Swagger доступен по [прежнему адресу](http://127.0.0.1:18000/docs).
-
-**Откат к версии без панели** в той же сессии при необходимости
-
-```bash
-dc logs --tail 60 web api
-dc stop web
-sudo cp "$backup/compose.yaml" "$backup/Caddyfile" .
-dc up -d --no-build --wait api
-curl -fsS http://127.0.0.1:8000/health
-```
-
-Не выполняйте `down -v` на рабочей установке. Эта команда удаляет тома.
+Compose соберёт панель и API и дождётся готовности обоих сервисов. Файл `.env.api` и том истории `state` сохранятся. Откройте [панель](http://127.0.0.1:18000/) через прежний SSH-туннель.
 
 ## Обслуживание
 
@@ -196,15 +134,6 @@ curl -fsS http://127.0.0.1:8000/health
 | Применить настройки после изменения конфигурации | `docker compose --env-file .env.api up -d --force-recreate --wait` |
 | Остановить службу | `docker compose --env-file .env.api stop` |
 | Запустить повторно | `docker compose --env-file .env.api up -d --wait` |
-
-Перед обновлением сделайте резервную копию тома `state` и приватного файла `.env.api`. Для установки через Git выполните в том же каталоге:
-
-```bash
-git pull --ff-only && docker compose --env-file .env.api up -d --build --wait
-curl -fsS http://127.0.0.1:8000/health
-```
-
-Для обновления только панели см. [обновление VPS через SSH](#обновление-vps-через-ssh). Для полной установки из архива повторите [перенос файлов](docs/VPS_DEPLOY.md) и сборку. Не используйте `down -v`, если нужна история. При смене каталога Compose может создать другой том.
 
 ### Если что-то пошло не так
 
