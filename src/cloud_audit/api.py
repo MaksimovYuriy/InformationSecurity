@@ -22,7 +22,7 @@ from cloud_audit.models.history import HistoryQuery
 from cloud_audit.configuration.profiles import load_profiles
 from cloud_audit.providers.external import ExternalInspector
 from cloud_audit.providers.s3 import S3Provider
-from cloud_audit.reports.formatting import render_markdown
+from cloud_audit.reports.russian import describe_report, report_markdown
 from cloud_audit.reports.remediation import advice_for, bucket_advice
 from cloud_audit.rules.engine import RuleEngine
 from cloud_audit.rules.registry import default_rules
@@ -53,7 +53,7 @@ class ScanRequest(BaseModel):
                                description='От 1 до 10 разных имён из GET /buckets выбранного профиля. Проверяются последовательно.')
     credentials: Credentials | None = Field(None, description='Полная пара S3 только на время запроса. Для внешнего режима пропустите поле.')
     external_only: bool | None = Field(None, description='true требует отсутствия ключей, false требует оба ключа. При пропуске или null режим определяется по credentials.')
-    max_objects: int = Field(default=20, ge=1, le=20, description='Предел числа объектов на каждый бакет. При ограничении охвата проверьте limitations.')
+    max_objects: int = Field(default=20, ge=1, le=20, description='Предел числа объектов на каждый бакет. При неполном охвате проверьте ограничения в сводке.')
 
     @model_validator(mode='after')
     def validate_scope(self):
@@ -257,7 +257,7 @@ def create_app(environment=None):
 
     @router.get('/reports/{report_id}', **docs_api.REPORT)
     def report(report_id: docs_api.ReportId):
-        """Принимает внутренний ID из сводки или истории. Показывает `results` с доказательствами, риском и рекомендациями.
+        """Введите идентификатор отчёта из сводки или истории, чтобы увидеть результаты, доказательства и рекомендации.
 
         | Статус | Интерпретация |
         |---|---|
@@ -276,19 +276,19 @@ def create_app(environment=None):
             guidance = advice_for(finding['rule_id'], finding['status'])
             if guidance:
                 finding['advice'] = guidance
-        return data
+        return describe_report(data)
 
     @router.get('/reports/{report_id}/markdown', response_class=PlainTextResponse, **docs_api.MARKDOWN)
     def markdown(report_id: docs_api.ReportId):
         """Возвращает тот же внутренний отчёт как исходный текст Markdown с доказательствами и подсказками.
         Сохраните тело ответа в файл с расширением .md. Перед публикацией проверьте имена ресурсов и сведения о правах.
         Пример ниже показывает фрагмент документа."""
-        return render_markdown(report(report_id))
+        return report_markdown(report(report_id))
 
     @router.get('/history', **docs_api.HISTORY)
     def page(limit: docs_api.PageSize = 50, offset: docs_api.PageOffset = 0):
         """Возвращает внутренние аудиты от новых к старым по времени наблюдения или записи.
-        Внешние запуски без внутреннего отчёта здесь не перечисляются. Читайте их через **GET /scans/{scan_id}**.
+        Внешние запуски без внутреннего отчёта открываются по идентификатору сводки.
 
         `entries[].id` используйте для чтения отчёта. У неудачного запуска может не быть отчёта.
         `total` — число записей до разбиения на страницы. Для следующей страницы увеличьте offset на limit."""
@@ -296,7 +296,8 @@ def create_app(environment=None):
 
     @router.post('/reports/compare', **docs_api.COMPARE)
     def compare(body: Comparison = docs_api.COMPARE_BODY):
-        """Передайте два внутренних ID в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+        """Выберите два отчёта в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+
         Сначала проверьте `comparable` и `reasons`. Другой бакет, endpoint, охват, политика или версия правил
         могут сделать сравнение несопоставимым даже при HTTP 200.
 

@@ -24,3 +24,12 @@ class RemediationTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]['status'], 'confirmed_violation')
         self.assertEqual(results[0]['objects'], ['a'])
+
+    def test_russian_evidence_distinguishes_collected_response_from_access(self):
+        from cloud_audit.reports.russian import describe_report
+        evidence = [dict(field='anonymous_read:folder/item', source='anonymous_get_object',
+                         observation_status='available', value='{"outcome":"denied","http_status":403}')]
+        data = dict(limitations=[], results=[dict(rule_id='anonymous-read', status='passed', evidence=evidence)])
+        result = describe_report(data)['results'][0]
+        self.assertEqual(result['evidence_ru'], [
+            {'source': 'Анонимное чтение · folder/item', 'result': 'Доступ запрещён · HTTP 403'}])

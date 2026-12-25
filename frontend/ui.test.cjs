@@ -46,6 +46,7 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   const {paths} = await (await page.request.get(base+'/openapi.json')).json()
   const example = path => Object.values(Object.values(paths[path])[0].responses[200].content)[0].example
   const report = example('/reports/{report_id}')
+  report.limitations_ru = ['Проверены только выбранные правила.']
   const ids = paths['/rules'].get.responses[200].content['application/json'].example
   const finding = report.results[0]
   report.results = ids.map(rule_id => ({...finding,rule_id}))
@@ -82,8 +83,8 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   await click('Новый аудит')
   await page.getByLabel('lab',{exact:true}).check()
   await page.locator('#mode').selectOption('full')
-  await page.locator('#access_key_id').fill('synthetic')
-  await page.locator('#secret_access_key').fill('test')
+  await page.getByLabel('Идентификатор ключа S3',{exact:true}).fill('synthetic')
+  await page.getByLabel('Секретный ключ S3',{exact:true}).fill('test')
   await click('Запустить аудит')
   await page.getByRole('heading',{name:'Анонимные запросы'}).waitFor()
   await page.getByText('Доступ разрешён · HTTP 206',{exact:true}).waitFor()
@@ -105,6 +106,11 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await click('Открыть отчёт')
   await page.getByText(/Ключу аудитора отказано.*версионирования/).waitFor()
+  await page.getByText(/Ограничения проверки/).click()
+  await page.getByText('Проверены только выбранные правила.',{exact:true}).waitFor()
+  await page.getByText('Риск и доказательства',{exact:true}).first().click()
+  await page.getByText('Источник данных',{exact:true}).first().waitFor()
+  assert.equal(await page.locator('main pre:visible').count(),0)
   assert.deepEqual(full.credentials,{access_key_id:'synthetic',secret_access_key:'test'})
   const download = page.waitForEvent('download')
   await click('Скачать Markdown')
@@ -116,6 +122,7 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   await page.locator('#after_id').fill(comparison.after_id)
   await click('Сравнить')
   await page.getByText('Отчёты сопоставимы',{exact:true}).waitFor()
+  await page.getByText('Повторная проверка подтвердила устранение проблемы.',{exact:true}).waitFor()
   await click('Правила')
   await page.getByText('Чтение объектов без подписи',{exact:true}).waitFor()
   if (!tunnel) {

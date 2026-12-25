@@ -103,7 +103,11 @@ export function Scan({
           <p>{fields.credentials.description}</p>
           {Object.entries(Credentials.properties).map(([key, def]) => (
             <div key={key}>
-              <label htmlFor={key}>{key}</label>
+              <label htmlFor={key}>
+                {key === 'access_key_id'
+                  ? 'Идентификатор ключа S3'
+                  : 'Секретный ключ S3'}
+              </label>
               <input
                 type="password"
                 name={key}

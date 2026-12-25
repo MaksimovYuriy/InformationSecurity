@@ -12,12 +12,6 @@ const labels: Record<string, string> = {
   error: 'Ошибка',
   not_tested: 'Не проверялось',
   unverified: 'Не подтверждено',
-  critical: 'Критический',
-  high: 'Высокий',
-  medium: 'Средний',
-  low: 'Низкий',
-  none: 'Нет',
-  unknown: 'Не определён',
   external_probe_failed: 'Ошибка внешней проверки.',
   internal_audit_failed: 'Не удалось провести внутренний аудит.',
   internal_storage_failed: 'Не удалось сохранить внутренний отчёт.',
@@ -71,7 +65,7 @@ function Checks({
                 <FindingStatus row={row} />
               </td>
               <td>
-                {text(row.risk.level)}
+                {status(row.risk.level)}
                 {row.risk.score != null && row.risk.score > 0 && (
                   <div>{row.risk.score}/9</div>
                 )}

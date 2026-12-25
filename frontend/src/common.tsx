@@ -16,7 +16,7 @@ export function Heading({ path }: { path: string }) {
 }
 export function Raw({
   data,
-  title = 'Ответ API',
+  title = 'Исходные данные (JSON)',
 }: {
   data: unknown
   title?: string
@@ -64,6 +64,13 @@ const labels: Record<string, string> = {
   resolved: 'Устранено',
   unchanged: 'Без изменений',
   unverified: 'Не подтверждено',
+  demo: 'Демонстрация',
+  none: 'Нет',
+  unknown: 'Не определён',
+  low: 'Низкий',
+  medium: 'Средний',
+  high: 'Высокий',
+  critical: 'Критический',
   complete: 'Завершено',
   incomplete: 'Неполный результат',
   partial: 'Частично',

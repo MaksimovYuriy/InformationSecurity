@@ -45,10 +45,10 @@ TAGS = [
 SCAN_ID = '0123456789abcdef0123456789abcdef'
 BEFORE = '11111111111111111111111111111111'
 AFTER = '22222222222222222222222222222222'
-ID_FORMAT = '32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим.'
-ScanId = Annotated[str, Path(description='Поле id из POST /scans. ' + ID_FORMAT,
+ID_FORMAT = '32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор.'
+ScanId = Annotated[str, Path(description='Идентификатор сводки, полученный после запуска аудита. ' + ID_FORMAT,
                              json_schema_extra={'example': SCAN_ID})]
-ReportId = Annotated[str, Path(description='Поле internal_report_id бакета или id записи истории. ' + ID_FORMAT,
+ReportId = Annotated[str, Path(description='Идентификатор внутреннего отчёта из сводки или истории. ' + ID_FORMAT,
                                json_schema_extra={'example': BEFORE})]
 ProviderName = Annotated[str, Query(description='Значение provider из GET /providers. Укажите явно, если vk_cloud не настроен.',
                                     json_schema_extra={'example': 'vk_cloud'})]
@@ -131,11 +131,19 @@ class ScanResponse(ScanRun):
     summary: ScanSummary
 
 
+class EvidenceText(BaseModel):
+    """Источник данных и наблюдаемый результат для панели."""
+    source: str
+    result: str
+
+
 @dataclass(frozen=True, kw_only=True)
 class ReportFinding(Finding):
     """Вывод правила с доказательствами, риском и необязательной русской подсказкой."""
     status: Literal['passed', 'confirmed_violation', 'potential_risk', 'insufficient_data', 'not_applicable']
     advice: Advice | None = None
+    explanation_ru: str | None = None
+    evidence_ru: list[EvidenceText] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -143,10 +151,11 @@ class ReportResponse(SecurityReport):
     """Внутренний отчёт одного бакета. Для идентификации S3 учитывайте resource_namespace."""
     id: Annotated[str, Field(description='ID отчёта для чтения и сравнения.', examples=[BEFORE])]
     results: tuple[ReportFinding, ...]
+    limitations_ru: list[str] | None = None
 
 
 _ERRORS = {
-    401: ('Нужен один действительный токен службы. Проверьте Authorize.', 'Invalid API key'),
+    401: ('Нужен один действительный токен службы. Проверьте ключ доступа.', 'Invalid API key'),
     403: ('Профиль или хотя бы один бакет вне списка разрешений.', 'Bucket outside allowed scope'),
     404: ('Сохранённые данные недоступны. Проверьте тип ID, его формат и установку службы.', 'Report unavailable'),
     422: ('Проверьте параметры, типы полей и согласованность режима. Регион должен совпадать с профилем.',
@@ -217,7 +226,8 @@ _CONTEXT = dict(snapshot_id='3'*32, resource_namespace=_ENDPOINT, ruleset_versio
                 object_keys=[_OBJECT], policy=_POLICY, collection_status='complete_for_scope', evaluation_status='complete')
 _REPORT_EXAMPLE = dict(_CONTEXT, id=BEFORE, schema_version=3, mode='vk', resource=_RESOURCE,
                        snapshot_collected_at=_T1, evaluated_at='2026-01-15T10:00:01+00:00', limitations=[],
-                       results=[dict(_FINDING, advice=_ADVICE)])
+                       limitations_ru=[], results=[dict(_FINDING, advice=_ADVICE, explanation_ru=_ADVICE['problem'],
+                              evidence_ru=[dict(source='Запрос без подписи', result='Доступ разрешён')])])
 _COMPARE_EXAMPLE = dict(
     before_id=BEFORE, after_id=AFTER, before_resource=_RESOURCE, after_resource=_RESOURCE,
     before_observed_at=_T1, after_observed_at=_T2, comparable=True, reasons=[],
@@ -248,7 +258,7 @@ SAVED = operation('Сканирование', 'Открыть сохранённ
 REPORT = operation('Отчёты', 'Прочитать внутренний отчёт', ReportResponse, 'Результаты правил и доказательства.', 401, 404, 422,
                    example=_REPORT_EXAMPLE)
 MARKDOWN = operation('Отчёты', 'Получить отчёт в Markdown', None, 'Текст Markdown в UTF-8.', 401, 404, 422,
-                     example='# Security audit report\n\n## anonymous-read\n\n**Как исправить**\n\nПроверьте ACL объекта.')
+                     example='# Отчёт об аудите\n\n## Чтение объектов без подписи\n\n**Как исправить**\n\nПроверьте ACL объекта.')
 HISTORY = operation('История и сравнение', 'Найти внутренние отчёты', HistoryPage, 'Страница истории и общее число записей.',
                     401, 422, example=_HISTORY_EXAMPLE)
 COMPARE = operation('История и сравнение', 'Сравнить два аудита', ReportComparison, 'Сопоставимость и изменения по правилам.',

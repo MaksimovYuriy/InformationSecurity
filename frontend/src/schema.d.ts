@@ -180,7 +180,7 @@ export interface paths {
         };
         /**
          * Прочитать внутренний отчёт
-         * @description Принимает внутренний ID из сводки или истории. Показывает `results` с доказательствами, риском и рекомендациями.
+         * @description Введите идентификатор отчёта из сводки или истории, чтобы увидеть результаты, доказательства и рекомендации.
          *
          *     | Статус | Интерпретация |
          *     |---|---|
@@ -236,7 +236,7 @@ export interface paths {
         /**
          * Найти внутренние отчёты
          * @description Возвращает внутренние аудиты от новых к старым по времени наблюдения или записи.
-         *     Внешние запуски без внутреннего отчёта здесь не перечисляются. Читайте их через **GET /scans/{scan_id}**.
+         *     Внешние запуски без внутреннего отчёта открываются по идентификатору сводки.
          *
          *     `entries[].id` используйте для чтения отчёта. У неудачного запуска может не быть отчёта.
          *     `total` — число записей до разбиения на страницы. Для следующей страницы увеличьте offset на limit.
@@ -261,7 +261,8 @@ export interface paths {
         put?: never;
         /**
          * Сравнить два аудита
-         * @description Передайте два внутренних ID в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+         * @description Выберите два отчёта в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+         *
          *     Сначала проверьте `comparable` и `reasons`. Другой бакет, endpoint, охват, политика или версия правил
          *     могут сделать сравнение несопоставимым даже при HTTP 200.
          *
@@ -442,12 +443,12 @@ export interface components {
         Comparison: {
             /**
              * Before Id
-             * @description ID внутреннего отчёта до изменения настроек. 32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим.
+             * @description ID внутреннего отчёта до изменения настроек. 32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор.
              */
             before_id: string;
             /**
              * After Id
-             * @description ID свежего внутреннего отчёта после изменения настроек. 32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим.
+             * @description ID свежего внутреннего отчёта после изменения настроек. 32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор.
              */
             after_id: string;
         };
@@ -504,6 +505,16 @@ export interface components {
             observation_status: string;
             /** Value */
             value: string | null;
+        };
+        /**
+         * EvidenceText
+         * @description Источник данных и наблюдаемый результат для панели.
+         */
+        EvidenceText: {
+            /** Source */
+            source: string;
+            /** Result */
+            result: string;
         };
         /**
          * ExternalResult
@@ -749,6 +760,10 @@ export interface components {
              */
             status: "passed" | "confirmed_violation" | "potential_risk" | "insufficient_data" | "not_applicable";
             advice?: components["schemas"]["Advice"] | null;
+            /** Explanation Ru */
+            explanation_ru?: string | null;
+            /** Evidence Ru */
+            evidence_ru?: components["schemas"]["EvidenceText"][] | null;
         };
         /**
          * ReportResponse
@@ -792,6 +807,8 @@ export interface components {
             id: string;
             /** Results */
             results: components["schemas"]["ReportFinding"][];
+            /** Limitations Ru */
+            limitations_ru?: string[] | null;
         };
         /**
          * Resource
@@ -873,7 +890,7 @@ export interface components {
             external_only?: boolean | null;
             /**
              * Max Objects
-             * @description Предел числа объектов на каждый бакет. При ограничении охвата проверьте limitations.
+             * @description Предел числа объектов на каждый бакет. При неполном охвате проверьте ограничения в сводке.
              * @default 20
              */
             max_objects: number;
@@ -1025,7 +1042,7 @@ export interface operations {
                     "application/json": components["schemas"]["Provider"][];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1068,7 +1085,7 @@ export interface operations {
                     "application/json": string[];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1142,7 +1159,7 @@ export interface operations {
                     "application/json": string[];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1297,7 +1314,7 @@ export interface operations {
                     "application/json": components["schemas"]["ScanResponse"];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1374,7 +1391,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Поле id из POST /scans. 32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим. */
+                /** @description Идентификатор сводки, полученный после запуска аудита. 32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор. */
                 scan_id: string;
             };
             cookie?: never;
@@ -1507,7 +1524,7 @@ export interface operations {
                     "application/json": components["schemas"]["ScanResponse"];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1556,7 +1573,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Поле internal_report_id бакета или id записи истории. 32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим. */
+                /** @description Идентификатор внутреннего отчёта из сводки или истории. 32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор. */
                 report_id: string;
             };
             cookie?: never;
@@ -1600,6 +1617,7 @@ export interface operations {
                      *       "snapshot_collected_at": "2026-01-15T10:00:00+00:00",
                      *       "evaluated_at": "2026-01-15T10:00:01+00:00",
                      *       "limitations": [],
+                     *       "limitations_ru": [],
                      *       "results": [
                      *         {
                      *           "rule_id": "anonymous-read",
@@ -1633,7 +1651,14 @@ export interface operations {
                      *             "problem": "Без авторизации удалось прочитать данные объекта.",
                      *             "fix": "Проверьте публичные разрешения в политике бакета и ACL объекта.",
                      *             "verify": "Повторите аудит того же объекта после исправления."
-                     *           }
+                     *           },
+                     *           "explanation_ru": "Без авторизации удалось прочитать данные объекта.",
+                     *           "evidence_ru": [
+                     *             {
+                     *               "source": "Запрос без подписи",
+                     *               "result": "Доступ разрешён"
+                     *             }
+                     *           ]
                      *         }
                      *       ]
                      *     }
@@ -1641,7 +1666,7 @@ export interface operations {
                     "application/json": components["schemas"]["ReportResponse"];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1690,7 +1715,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Поле internal_report_id бакета или id записи истории. 32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим. */
+                /** @description Идентификатор внутреннего отчёта из сводки или истории. 32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор. */
                 report_id: string;
             };
             cookie?: never;
@@ -1704,9 +1729,9 @@ export interface operations {
                 };
                 content: {
                     /**
-                     * @example # Security audit report
+                     * @example # Отчёт об аудите
                      *
-                     *     ## anonymous-read
+                     *     ## Чтение объектов без подписи
                      *
                      *     **Как исправить**
                      *
@@ -1715,7 +1740,7 @@ export interface operations {
                     "text/plain": string;
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1809,7 +1834,7 @@ export interface operations {
                     "application/json": components["schemas"]["HistoryPage"];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1986,7 +2011,7 @@ export interface operations {
                     "application/json": components["schemas"]["ReportComparison"];
                 };
             };
-            /** @description Нужен один действительный токен службы. Проверьте Authorize. */
+            /** @description Нужен один действительный токен службы. Проверьте ключ доступа. */
             401: {
                 headers: {
                     [name: string]: unknown;

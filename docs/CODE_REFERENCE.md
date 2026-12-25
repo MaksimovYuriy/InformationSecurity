@@ -32,7 +32,7 @@ __version__ = '0.1.0'
 
 [Исходный файл](../src/cloud_audit/api.py)
 
-Зависимости: `os`, `dataclasses`, `importlib.resources`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.formatting`, `cloud_audit.reports.remediation`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
+Зависимости: `os`, `dataclasses`, `importlib.resources`, `pathlib`, `secrets`, `threading`, `fastapi`, `fastapi.exceptions`, `fastapi.openapi.docs`, `fastapi.responses`, `fastapi.security`, `fastapi.staticfiles`, `pydantic`, `cloud_audit`, `cloud_audit.configuration.dotenv`, `cloud_audit.configuration.environment`, `cloud_audit.errors`, `cloud_audit.models.history`, `cloud_audit.configuration.profiles`, `cloud_audit.providers.external`, `cloud_audit.providers.s3`, `cloud_audit.reports.russian`, `cloud_audit.reports.remediation`, `cloud_audit.rules.engine`, `cloud_audit.rules.registry`, `cloud_audit.services.audit`, `cloud_audit.services.history`, `cloud_audit.services.scanning`, `cloud_audit.services.snapshots`, `cloud_audit.storage.scans`, `cloud_audit.storage.snapshots`, `cloud_audit.storage.sqlite`, `cloud_audit.storage.state`.
 
 ### Класс `Credentials`
 
@@ -107,7 +107,7 @@ external_only: bool | None = Field(None, description='true требует отс
 Поле/константа `ScanRequest.max_objects`:
 
 ```python
-max_objects: int = Field(default=20, ge=1, le=20, description='Предел числа объектов на каждый бакет. При ограничении охвата проверьте limitations.')
+max_objects: int = Field(default=20, ge=1, le=20, description='Предел числа объектов на каждый бакет. При неполном охвате проверьте ограничения в сводке.')
 ```
 
 ### Функция/метод `ScanRequest.validate_scope`
@@ -307,7 +307,7 @@ def saved(scan_id: docs_api.ScanId)
 
 [Определение](../src/cloud_audit/api.py#L259)
 
-Принимает внутренний ID из сводки или истории. Показывает `results` с доказательствами, риском и рекомендациями.
+Введите идентификатор отчёта из сводки или истории, чтобы увидеть результаты, доказательства и рекомендации.
 
 | Статус | Интерпретация |
 |---|---|
@@ -343,7 +343,7 @@ def markdown(report_id: docs_api.ReportId)
 [Определение](../src/cloud_audit/api.py#L289)
 
 Возвращает внутренние аудиты от новых к старым по времени наблюдения или записи.
-Внешние запуски без внутреннего отчёта здесь не перечисляются. Читайте их через **GET /scans/{scan_id}**.
+Внешние запуски без внутреннего отчёта открываются по идентификатору сводки.
 
 `entries[].id` используйте для чтения отчёта. У неудачного запуска может не быть отчёта.
 `total` — число записей до разбиения на страницы. Для следующей страницы увеличьте offset на limit.
@@ -356,7 +356,8 @@ def page(limit: docs_api.PageSize=50, offset: docs_api.PageOffset=0)
 
 [Определение](../src/cloud_audit/api.py#L298)
 
-Передайте два внутренних ID в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+Выберите два отчёта в хронологическом порядке. Сравнение использует сохранённые результаты без обращения к S3.
+
 Сначала проверьте `comparable` и `reasons`. Другой бакет, endpoint, охват, политика или версия правил
 могут сделать сравнение несопоставимым даже при HTTP 200.
 
@@ -2407,19 +2408,19 @@ AFTER = '22222222222222222222222222222222'
 Поле/константа `ID_FORMAT`:
 
 ```python
-ID_FORMAT = '32 символа из 0–9 и a–f в нижнем регистре. Замените значение примера своим.'
+ID_FORMAT = '32 символа из 0–9 и a–f в нижнем регистре. Введите свой идентификатор.'
 ```
 
 Поле/константа `ScanId`:
 
 ```python
-ScanId = Annotated[str, Path(description='Поле id из POST /scans. ' + ID_FORMAT, json_schema_extra={'example': SCAN_ID})]
+ScanId = Annotated[str, Path(description='Идентификатор сводки, полученный после запуска аудита. ' + ID_FORMAT, json_schema_extra={'example': SCAN_ID})]
 ```
 
 Поле/константа `ReportId`:
 
 ```python
-ReportId = Annotated[str, Path(description='Поле internal_report_id бакета или id записи истории. ' + ID_FORMAT, json_schema_extra={'example': BEFORE})]
+ReportId = Annotated[str, Path(description='Идентификатор внутреннего отчёта из сводки или истории. ' + ID_FORMAT, json_schema_extra={'example': BEFORE})]
 ```
 
 Поле/константа `ProviderName`:
@@ -2660,9 +2661,29 @@ incomplete: Annotated[bool, Field(description='Есть неполный эта�
 summary: ScanSummary
 ```
 
+### Класс `EvidenceText`
+
+[Определение](../src/cloud_audit/openapi.py#L134)
+
+Источник данных и наблюдаемый результат для панели.
+
+Базовые классы: `BaseModel`.
+
+Поле/константа `EvidenceText.source`:
+
+```python
+source: str
+```
+
+Поле/константа `EvidenceText.result`:
+
+```python
+result: str
+```
+
 ### Класс `ReportFinding`
 
-[Определение](../src/cloud_audit/openapi.py#L135)
+[Определение](../src/cloud_audit/openapi.py#L141)
 
 Вывод правила с доказательствами, риском и необязательной русской подсказкой.
 
@@ -2680,9 +2701,21 @@ status: Literal['passed', 'confirmed_violation', 'potential_risk', 'insufficient
 advice: Advice | None = None
 ```
 
+Поле/константа `ReportFinding.explanation_ru`:
+
+```python
+explanation_ru: str | None = None
+```
+
+Поле/константа `ReportFinding.evidence_ru`:
+
+```python
+evidence_ru: list[EvidenceText] | None = None
+```
+
 ### Класс `ReportResponse`
 
-[Определение](../src/cloud_audit/openapi.py#L142)
+[Определение](../src/cloud_audit/openapi.py#L150)
 
 Внутренний отчёт одного бакета. Для идентификации S3 учитывайте resource_namespace.
 
@@ -2700,15 +2733,21 @@ id: Annotated[str, Field(description='ID отчёта для чтения и с�
 results: tuple[ReportFinding, ...]
 ```
 
+Поле/константа `ReportResponse.limitations_ru`:
+
+```python
+limitations_ru: list[str] | None = None
+```
+
 Поле/константа `_ERRORS`:
 
 ```python
-_ERRORS = {401: ('Нужен один действительный токен службы. Проверьте Authorize.', 'Invalid API key'), 403: ('Профиль или хотя бы один бакет вне списка разрешений.', 'Bucket outside allowed scope'), 404: ('Сохранённые данные недоступны. Проверьте тип ID, его формат и установку службы.', 'Report unavailable'), 422: ('Проверьте параметры, типы полей и согласованность режима. Регион должен совпадать с профилем.', 'Invalid parameters or credentials mode'), 429: ('Уже выполняется сканирование. Дождитесь его завершения и повторите запрос.', 'Scan already running'), 500: ('Не удалось сформировать сводку. Проверьте доступность хранилища состояния на сервере.', 'Scan failed')}
+_ERRORS = {401: ('Нужен один действительный токен службы. Проверьте ключ доступа.', 'Invalid API key'), 403: ('Профиль или хотя бы один бакет вне списка разрешений.', 'Bucket outside allowed scope'), 404: ('Сохранённые данные недоступны. Проверьте тип ID, его формат и установку службы.', 'Report unavailable'), 422: ('Проверьте параметры, типы полей и согласованность режима. Регион должен совпадать с профилем.', 'Invalid parameters or credentials mode'), 429: ('Уже выполняется сканирование. Дождитесь его завершения и повторите запрос.', 'Scan already running'), 500: ('Не удалось сформировать сводку. Проверьте доступность хранилища состояния на сервере.', 'Scan failed')}
 ```
 
 ### Функция/метод `operation`
 
-[Определение](../src/cloud_audit/openapi.py#L159)
+[Определение](../src/cloud_audit/openapi.py#L168)
 
 Описывает ответы без повторной сериализации сохранённых объектов при выдаче.
 
@@ -2803,7 +2842,7 @@ _CONTEXT = dict(snapshot_id='3' * 32, resource_namespace=_ENDPOINT, ruleset_vers
 Поле/константа `_REPORT_EXAMPLE`:
 
 ```python
-_REPORT_EXAMPLE = dict(_CONTEXT, id=BEFORE, schema_version=3, mode='vk', resource=_RESOURCE, snapshot_collected_at=_T1, evaluated_at='2026-01-15T10:00:01+00:00', limitations=[], results=[dict(_FINDING, advice=_ADVICE)])
+_REPORT_EXAMPLE = dict(_CONTEXT, id=BEFORE, schema_version=3, mode='vk', resource=_RESOURCE, snapshot_collected_at=_T1, evaluated_at='2026-01-15T10:00:01+00:00', limitations=[], limitations_ru=[], results=[dict(_FINDING, advice=_ADVICE, explanation_ru=_ADVICE['problem'], evidence_ru=[dict(source='Запрос без подписи', result='Доступ разрешён')])])
 ```
 
 Поле/константа `_COMPARE_EXAMPLE`:
@@ -2863,7 +2902,7 @@ REPORT = operation('Отчёты', 'Прочитать внутренний от
 Поле/константа `MARKDOWN`:
 
 ```python
-MARKDOWN = operation('Отчёты', 'Получить отчёт в Markdown', None, 'Текст Markdown в UTF-8.', 401, 404, 422, example='# Security audit report\n\n## anonymous-read\n\n**Как исправить**\n\nПроверьте ACL объекта.')
+MARKDOWN = operation('Отчёты', 'Получить отчёт в Markdown', None, 'Текст Markdown в UTF-8.', 401, 404, 422, example='# Отчёт об аудите\n\n## Чтение объектов без подписи\n\n**Как исправить**\n\nПроверьте ACL объекта.')
 ```
 
 Поле/константа `HISTORY`:
@@ -3553,6 +3592,84 @@ def advice_for(rule_id, status)
 
 ```python
 def bucket_advice(row, internal)
+```
+
+## `src/cloud_audit/reports/russian.py`
+
+Русское представление HTTP-отчёта. Исходные поля остаются доступны клиентам API.
+
+[Исходный файл](../src/cloud_audit/reports/russian.py)
+
+Зависимости: `json`, `cloud_audit.reports.formatting`.
+
+Поле/константа `RULES`:
+
+```python
+RULES = {'bucket-versioning-enabled': 'Сохранение версий объектов', 'anonymous-read': 'Чтение объектов без подписи', 'anonymous-list': 'Получение списка без подписи', 'anonymous-write': 'Разрешения на анонимную запись', 'anonymous-delete': 'Разрешения на анонимное удаление', 'unapproved-external-access': 'Явный доступ несогласованных внешних получателей', 'excess-explicit-permissions': 'Явные права сверх необходимых', 'bucket-acl-disabled': 'Отключены ли списки доступа ACL'}
+```
+
+Поле/константа `LIMITS`:
+
+```python
+LIMITS = {'only_selected_objects_collected': 'Собраны сведения только о выбранных объектах.', 'object_acl_not_collected': 'Списки доступа объектов не получены.', 'object_contents_not_stored': 'Содержимое объектов не сохранялось.', 'object_contents_not_collected': 'Содержимое объектов не собиралось.', 'account_controls_not_collected': 'Настройки защиты на уровне аккаунта не проверялись.', 'sequential_requests_not_atomic': 'Запросы выполнялись по очереди. Между ними настройки могли измениться.', 'only_selected_rules_evaluated': 'Проверены только выбранные правила.', 'only_selected_targets_and_supported_policy_subset': 'Проверены выбранные ресурсы и поддерживаемая часть политики.', 'policy_data_or_conditions_not_resolved': 'Не удалось полностью оценить политику доступа или её условия.', 'anonymous_requests_not_performed': 'Для этой операции анонимные запросы не выполнялись.', 'mutation_probes_use_generated_objects_only': 'Для проб записи и удаления используются только временные объекты.', 'only_explicit_grants_in_selected_scope': 'Учтены только явно выданные права в пределах проверки.', 'implicit_internal_permissions_not_evaluated': 'Неявные внутренние права не оценивались.', 'conditions_and_unmapped_actions_not_evaluated': 'Условия и нераспознанные действия политики не оценивались.', 'grants_are_not_runtime_access_confirmation': 'Наличие разрешения не подтверждает фактический доступ.', 'trusted_project_context_missing': 'Не указан список доверенных проектов.', 'required_permissions_baseline_missing': 'Не заданы необходимые для работы права.', 'configured_subject_not_observed': 'Указанный получатель не найден среди проверенных разрешений.', 'public_policies_remain_possible': 'Политика бакета может разрешать публичный доступ даже при отключённых ACL.', 'application_acl_compatibility_not_tested': 'Совместимость приложений с отключением ACL не проверялась.', 'acl_applicability_unknown': 'Не удалось установить, действуют ли списки доступа.', 'acl_data_unavailable': 'Часть списков доступа недоступна.', 'object_targets_not_selected': 'Объекты для проверки не выбраны.', 'invalid_acl_data': 'Не удалось разобрать список доступа.', 'policy_data_unavailable': 'Политика бакета недоступна.', 'unsupported_principal_form': 'Не удалось распознать формат получателя прав.', 'policy_conditions_or_not_elements_unresolved': 'Не все условия и исключения политики удалось оценить.', 'unmapped_actions_or_wildcards': 'Не все действия и шаблоны прав распознаны.', 'object_policy_targets_not_selected': 'Не выбраны объекты для проверки политики.', 'invalid_policy_data': 'Не удалось разобрать политику бакета.', 'probe_cleanup_failed': 'Не удалось подтвердить очистку временных объектов.', 'only_tested_requests': 'Вывод относится только к выполненным запросам.'}
+```
+
+Поле/константа `PASSED`:
+
+```python
+PASSED = {'bucket-versioning-enabled': 'Версионирование включено. Возможность восстановления данных отдельно не проверялась.', 'bucket-acl-disabled': 'Списки доступа отключены. Политика бакета проверяется отдельно.', 'unapproved-external-access': 'В проверенной области не обнаружены несогласованные получатели прав.', 'excess-explicit-permissions': 'Явные права проверенных получателей не превышают заданный перечень.'}
+```
+
+Поле/константа `LABELS`:
+
+```python
+LABELS = {'complete': 'Завершено', 'incomplete': 'Неполный результат', 'partial': 'Частично', 'insufficient_data': 'Недостаточно данных', 'not_applicable': 'Неприменимо', 'confirmed_violation': 'Нарушение', 'potential_risk': 'Возможный риск', 'passed': 'Пройдено', 'none': 'Нет', 'unknown': 'Не определён', 'low': 'Низкий', 'medium': 'Средний', 'high': 'Высокий', 'critical': 'Критический', 'available': 'Получены данные', 'absent': 'Настройка отсутствует', 'access_denied': 'В доступе отказано', 'unsupported': 'Не поддерживается', 'error': 'Ошибка запроса', 'missing': 'Нет данных', 'not_tested': 'Не проверялось', 'unverified': 'Не подтверждено', 'not_found': 'Не найдено', 'allowed': 'Доступ разрешён', 'denied': 'Доступ запрещён', 'bucket_configuration_only': 'Настройки бакета', 'bucket_and_selected_objects': 'Бакет и выбранные объекты'}
+```
+
+Поле/константа `SOURCES`:
+
+```python
+SOURCES = {'get_bucket_versioning': 'Версионирование', 'get_bucket_policy': 'Политика бакета', 'get_bucket_acl': 'Список доступа бакета', 'get_object_acl': 'Список доступа объекта', 'get_bucket_ownership_controls': 'Управление владением объектами', 'get_public_access_block': 'Блокировка публичного доступа', 'anonymous_list_objects_v2': 'Анонимный запрос списка', 'anonymous_get_object': 'Анонимное чтение', 'anonymous_put_object': 'Анонимная запись', 'anonymous_delete_object': 'Анонимное удаление', 'scope': 'Область проверки', 'not_collected': 'Источник не опрошен', 'unsigned_request': 'Запрос без подписи'}
+```
+
+### Функция/метод `explain`
+
+[Определение](../src/cloud_audit/reports/russian.py#L83)
+
+Формулирует вывод по правилу без повторной оценки риска.
+
+```python
+def explain(row)
+```
+
+### Функция/метод `observation_result`
+
+[Определение](../src/cloud_audit/reports/russian.py#L94)
+
+Отличает результат анонимного запроса от успешного сбора сведений о нём.
+
+```python
+def observation_result(item)
+```
+
+### Функция/метод `describe_report`
+
+[Определение](../src/cloud_audit/reports/russian.py#L110)
+
+Добавляет русские пояснения к копии отчёта, включая сохранённые ранее результаты.
+
+```python
+def describe_report(data)
+```
+
+### Функция/метод `report_markdown`
+
+[Определение](../src/cloud_audit/reports/russian.py#L127)
+
+Готовит русскую выгрузку с отдельным приложением исходных доказательств.
+
+```python
+def report_markdown(data)
 ```
 
 ## `src/cloud_audit/reports/scanning.py`

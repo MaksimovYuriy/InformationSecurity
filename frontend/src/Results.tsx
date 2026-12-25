@@ -1,3 +1,4 @@
+import { reasonText } from './comparison'
 import { FindingStatus } from './FindingStatus'
 import { useRuleTitle } from './Summary'
 import { useState } from 'react'
@@ -19,23 +20,36 @@ function Finding({ row }: { row: Models['ReportFinding'] }) {
           <p>{row.advice.verify}</p>
         </>
       ) : (
-        row.status !== 'insufficient_data' && <p>{row.explanation}</p>
+        row.explanation_ru && <p>{row.explanation_ru}</p>
       )}
-      <Raw data={row} title="Риск и доказательства" />
+      <details>
+        <summary>Риск и доказательства</summary>
+        <p>
+          Уровень риска — {status(row.risk.level)}
+          {row.risk.score != null && ` · ${row.risk.score}/9`}
+        </p>
+        {!!row.evidence_ru?.length && (
+          <table className="checks">
+            <thead>
+              <tr>
+                <th>Источник данных</th>
+                <th>Результат</th>
+              </tr>
+            </thead>
+            <tbody>
+              {row.evidence_ru.map((item, i) => (
+                <tr key={i}>
+                  <td>{item.source}</td>
+                  <td>{item.result}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        <Raw data={row} />
+      </details>
     </article>
   )
-}
-
-function Notes({
-  row,
-}: {
-  row: { errors?: string[]; limitations?: string[] }
-}) {
-  return [...(row.errors ?? []), ...(row.limitations ?? [])].map((note, i) => (
-    <p key={i} className="warn">
-      {note}
-    </p>
-  ))
 }
 
 export function Report({ report: r }: { report: Models['ReportResponse'] }) {
@@ -55,7 +69,16 @@ export function Report({ report: r }: { report: Models['ReportResponse'] }) {
         Сбор — {status(r.collection_status)} · Оценка —{' '}
         {status(r.evaluation_status)}
       </p>
-      <Notes row={r} />
+      {!!r.limitations_ru?.length && (
+        <details className="report-limits">
+          <summary>Ограничения проверки ({r.limitations_ru.length})</summary>
+          <ul>
+            {r.limitations_ru.map((note, i) => (
+              <li key={i}>{note}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       <button onClick={() => run(download)}>Скачать Markdown</button>
       {r.results.map((row) => (
         <Finding key={row.rule_id} row={row} />
@@ -128,7 +151,10 @@ export function History({
             {row.resource?.name || 'Без бакета'} · {status(row.run_status)}
           </h3>
           <p>
-            {row.observed_at || row.recorded_at} · {row.resource_namespace}
+            {new Date(row.observed_at || row.recorded_at).toLocaleString(
+              'ru-RU',
+            )}{' '}
+            · {row.resource_namespace}
           </p>
           <p>{row.id}</p>
           {row.id && (
@@ -163,6 +189,7 @@ export function History({
 
 export function Compare({ pair, select }: Selection) {
   const { api, run } = useSession()
+  const rule = useRuleTitle()
   const [result, setResult] = useState<Models['ReportComparison']>()
   const fields = api.docs.components.schemas.Comparison.properties
   return (
@@ -199,14 +226,14 @@ export function Compare({ pair, select }: Selection) {
             {result.comparable ? 'Отчёты сопоставимы' : 'Отчёты несопоставимы'}
           </h2>
           {result.reasons.map((reason) => (
-            <p key={reason}>{reason}</p>
+            <p key={reason}>{reasonText(reason)}</p>
           ))}
           {result.changes.map((c) => (
             <article key={c.rule_id}>
               <b>
-                {c.rule_id} · {status(c.change)}
+                {rule(c.rule_id)} · {status(c.change)}
               </b>
-              <p>{c.reason}</p>
+              <p>{reasonText(c.reason)}</p>
             </article>
           ))}
           <Raw data={result} />

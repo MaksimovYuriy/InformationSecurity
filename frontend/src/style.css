@@ -73,3 +73,4 @@ button[aria-pressed=true] {background:#e2ebff;border-color:#305bda}
 .checks td:has(.finding-note) {vertical-align:top}
 .finding-note {font-size:12px}
 }
+.report-limits {margin-bottom:18px;color:#52637d;font-size:14px}
