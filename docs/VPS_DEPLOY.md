@@ -1,6 +1,6 @@
 # Первый запуск Cloud Audit на VPS
 
-Сценарий рассчитан на новую выделенную Ubuntu Server 24.04 LTS, обычного SSH-пользователя с sudo, SSH на TCP 22 и ноутбук с Bash (Linux, macOS или WSL). Доступ к Swagger идёт через SSH. Домен, Caddy и открытый веб-порт не требуются. Команды для ноутбука выполняйте в одном терминале из корня проекта. На VPS используйте отдельный терминал. Замените примеры адресов и имён своими.
+Сценарий рассчитан на новую выделенную Ubuntu Server 24.04 LTS, обычного SSH-пользователя с sudo, SSH на TCP 22 и ноутбук с Bash (Linux, macOS или WSL). Панель и Swagger доступны через SSH. Caddy входит в образ панели. Домен и публичный веб-порт не требуются. Для действующего сервера см. [обновление в README](../README.md#обновление-vps-через-ssh). Команды для ноутбука выполняйте в одном терминале из корня проекта. На VPS используйте отдельный терминал. Замените примеры адресов и имён своими.
 
 ## 1. Панель хостинга и ноутбук
 
@@ -57,12 +57,12 @@ sudo docker run --rm hello-world
 
 ## 3. Ноутбук — передача проекта
 
-Убедитесь, что в HEAD есть нужный релиз. Файлы API и Compose есть в коммите f9a2dee. При необходимости заново задайте VPS и KEY из первого шага. Команда берёт только отслеживаемые файлы выбранного релиза. Локальные ключи, история и виртуальное окружение остаются на ноутбуке. Доступ VPS к GitHub не требуется.
+Убедитесь, что в HEAD есть нужный релиз. Проверьте наличие frontend/Dockerfile в коммите. При необходимости заново задайте VPS и KEY из первого шага. Команда берёт только отслеживаемые файлы выбранного релиза. Локальные ключи, история и виртуальное окружение остаются на ноутбуке. Доступ VPS к GitHub не требуется.
 
 ```bash
 git log -1 --oneline
 set -o pipefail
-git archive HEAD Dockerfile .dockerignore compose.yaml Caddyfile api.env.example requirements.txt requirements-api.txt src/cloud_audit | ssh -i "$KEY" "$VPS" 'mkdir -p ~/cloud-audit && tar -xf - -C ~/cloud-audit'
+git archive HEAD Dockerfile .dockerignore compose.yaml Caddyfile api.env.example requirements.txt requirements-api.txt src/cloud_audit frontend | ssh -i "$KEY" "$VPS" 'mkdir -p ~/cloud-audit && tar -xf - -C ~/cloud-audit'
 ssh -i "$KEY" "$VPS"
 ```
 
@@ -82,15 +82,15 @@ nano .env.api
 cd ~/cloud-audit
 chmod 600 .env.api
 sudo docker compose --env-file .env.api config --quiet
-sudo docker compose --env-file .env.api up -d --build --wait api
+sudo docker compose --env-file .env.api up -d --build --wait
 sudo docker compose --env-file .env.api ps
 curl -fsS http://127.0.0.1:8000/health
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/providers
 ```
 
-Ожидаются healthy, привязка 127.0.0.1:8000, status ok и код 401 без токена. Не публикуйте полный вывод config. Если контейнер не запускается, смотрите `sudo docker compose --env-file .env.api logs --tail 60 api`. Проверьте конфигурацию и доступ к реестру. При сбое Docker Hub есть альтернативная сборка из раздела про HTTPS ниже.
+Ожидаются healthy, привязка 127.0.0.1:8000, status ok и код 401 без токена. Не публикуйте полный вывод config. Если контейнер не запускается, смотрите `sudo docker compose --env-file .env.api logs --tail 60 api web`. Проверьте конфигурацию и доступ к реестру. При сбое Docker Hub есть альтернативная сборка из раздела про HTTPS ниже.
 
-## 6. Ноутбук — Swagger
+## 6. Ноутбук — панель и Swagger
 
 Выйдите с VPS через exit. В локальном терминале запустите [туннель SSH](https://man.openbsd.org/ssh).
 
@@ -98,7 +98,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/providers
 ssh -i "$KEY" -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.0.1:18000:127.0.0.1:8000 "$VPS"
 ```
 
-Терминал останется занят без приглашения. Откройте [Swagger UI](http://127.0.0.1:18000/docs). Нажмите Authorize, выберите **только HTTPBearer**, вставьте ключ службы без слова Bearer. Проверьте GET /providers и GET /buckets с нужным provider. В POST /scans выберите Try it out, укажите свой профиль и бакет, нажмите Execute.
+Терминал останется занят без приглашения. Откройте [панель](http://127.0.0.1:18000/) и введите токен службы. Для ручных запросов откройте [Swagger UI](http://127.0.0.1:18000/docs). Нажмите Authorize, выберите **только HTTPBearer**, вставьте ключ службы без слова Bearer. Проверьте GET /providers и GET /buckets с нужным provider. В POST /scans выберите Try it out, укажите свой профиль и бакет, нажмите Execute.
 
 ```json
 {"provider":"vk_cloud","buckets":["my-training-bucket"],"external_only":true,"max_objects":1}
@@ -108,7 +108,7 @@ ssh -i "$KEY" -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.
 
 ## 7. Обслуживание
 
-На VPS работайте из ~/cloud-audit. После изменения .env.api выполните `sudo docker compose --env-file .env.api up -d --force-recreate --wait api`. Служба запускается после перезагрузки через restart: unless-stopped. Для ручной остановки выполните `sudo docker compose --env-file .env.api stop api`, для запуска — `sudo docker compose --env-file .env.api up -d --wait api`.
+На VPS работайте из ~/cloud-audit. После изменения .env.api выполните `sudo docker compose --env-file .env.api up -d --force-recreate --wait`. Служба запускается после перезагрузки через restart: unless-stopped. Для ручной остановки выполните `sudo docker compose --env-file .env.api stop`, для запуска — `sudo docker compose --env-file .env.api up -d --wait`.
 
 Перед обновлением остановите API, сделайте защищённый снимок диска VPS с томом state и запустите службу. Не используйте down -v, если нужна история. При смене сети заранее добавьте в firewall новый внешний IP, проверьте доступ и уберите старое разрешение.
 
@@ -161,7 +161,7 @@ docker compose --env-file .env.api --profile https up -d --build --wait
 docker compose --env-file .env.api --profile https ps
 ```
 
-Откройте `https://ВАШ-ДОМЕН/docs`. После смены настроек повторите запуск. Для остановки используйте `docker compose --env-file .env.api --profile https down`. Сохраняйте тома `state` и `certificates`. При недоступности Docker Hub базовый образ можно заранее собрать командой `docker compose --env-file .env.api build --build-arg PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.12-slim api` и затем запустить без `--build`.
+Откройте `https://ВАШ-ДОМЕН/` или `https://ВАШ-ДОМЕН/docs`. После смены настроек повторите запуск. Для остановки используйте `docker compose --env-file .env.api --profile https down`. Сохраняйте тома `state` и `certificates`. При недоступности Docker Hub базовый образ можно заранее собрать командой `docker compose --env-file .env.api build --build-arg PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.12-slim --build-arg NODE_IMAGE=public.ecr.aws/docker/library/node:22-alpine api web` и затем запустить без `--build`.
 
 ## Проверка сетевого доступа
 

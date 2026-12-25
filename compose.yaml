@@ -1,6 +1,9 @@
 services:
   api:
-    build: .
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
     restart: unless-stopped
     environment:
       CLOUD_AUDIT_API_KEY: ${CLOUD_AUDIT_API_KEY:?Set API key}
@@ -8,10 +11,24 @@ services:
       CLOUD_AUDIT_S3_PROFILES: ${CLOUD_AUDIT_S3_PROFILES:-}
     volumes:
       - state:/state
-    ports:
-      - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  web:
+    build:
+      context: ./frontend
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${AUDIT_PORT:-8000}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ | grep -q 'ui-assets' && wget -qO- http://127.0.0.1:8080/health >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,7 +45,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data
     depends_on:
-      api:
+      web:
         condition: service_healthy
 volumes:
   state:
