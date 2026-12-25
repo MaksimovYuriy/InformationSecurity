@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from audit_fixtures import configured_client
 from cloud_audit.api import create_app
-from cloud_audit.models.scanning import ExternalResult, ObjectDiscovery
+from cloud_audit.models.scanning import ExternalResult, ObjectDiscovery, ProbeResult
 from cloud_audit.providers.s3 import S3Provider
 
 
@@ -53,11 +53,19 @@ class ApiTests(unittest.TestCase):
     def test_both_modes_history_and_compare(self, external, signed):
         inspector = external.return_value
         inspector.namespace = 'https://hb.ru-msk.vkcloud-storage.ru'
-        inspector.inspect.return_value = ExternalResult((), ObjectDiscovery((), 'complete', 'anonymous', 20))
+        stamp = '2026-01-15T10:00:00+00:00'
+        probes = (ProbeResult('list', None, 'denied', 403, stamp),
+                  ProbeResult('write', None, 'not_tested', None, stamp, reason='mutation_not_enabled'),
+                  ProbeResult('delete', None, 'not_tested', None, stamp, reason='mutation_not_enabled'))
+        inspector.inspect.return_value = ExternalResult(probes, ObjectDiscovery((), 'failed', 'anonymous', 20))
         inspector.read_objects.return_value = ()
         run = self.client.post('/scans', json=self.body).json()
         signed.assert_not_called()
         self.assertFalse(run['authenticated'])
+        bucket = run['buckets'][0]
+        self.assertEqual([f['rule_id'] for f in bucket['external_findings']], ['anonymous-list', 'anonymous-read'])
+        self.assertEqual([p['operation'] for p in bucket['external']['probes']], ['list'])
+        self.assertTrue(run['incomplete'])
         self.assertFalse(inspector.inspect.call_args.args[0].allow_mutations)
         self.assertEqual(self.client.get('/scans/'+run['id']).json(), run)
         client = configured_client()
@@ -72,9 +80,11 @@ class ApiTests(unittest.TestCase):
             ids.append(rid)
             self.assertEqual(len(self.client.get('/reports/'+rid).json()['results']), 8)
             bucket = response.json()['buckets'][0]
+            self.assertEqual([f['rule_id'] for f in bucket['external_findings']], ['anonymous-list', 'anonymous-read'])
             self.assertIn('bucket-versioning-enabled', [a['rule_id'] for a in bucket['advice']])
             self.assertEqual(self.client.get('/scans/'+response.json()['id']).json(), response.json())
             report = self.client.get('/reports/'+rid).json()
+            self.assertTrue({'anonymous-write', 'anonymous-delete'} <= {f['rule_id'] for f in report['results']})
             self.assertTrue(report['results'][0]['advice']['fix'])
             self.assertIn('Как исправить', self.client.get('/reports/'+rid+'/markdown').text)
             self.assertEqual(self.client.get('/reports/'+rid+'/markdown').status_code, 200)

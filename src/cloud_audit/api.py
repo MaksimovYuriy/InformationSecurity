@@ -169,14 +169,19 @@ def create_app(environment=None):
         | `excess-explicit-permissions` | Явные права сверх необходимых |
         | `bucket-acl-disabled` | Отключены ли списки доступа ACL |
 
-        Внешний этап использует четыре идентификатора anonymous. Активные пробы записи и удаления по HTTP отключены."""
+        Внешний этап проверяет только список и чтение объектов. Права на запись и удаление оцениваются во внутреннем аудите по политикам и ACL без изменения объектов."""
         return [rule.id for rule in default_rules()]
 
     def view(run):
-        """Сохраняет структуру CLI и добавляет счётчик подтверждённых нарушений без дублей этапов."""
+        """Оставляет в HTTP-сводке внешние проверки списка и чтения и считает нарушения без дублей этапов."""
         data = asdict(run)
         violations = set()
         for row in data['buckets']:
+            row['external_findings'] = [f for f in row['external_findings']
+                                        if f['rule_id'] in ('anonymous-list', 'anonymous-read')]
+            if row['external'] is not None:
+                row['external']['probes'] = [p for p in row['external']['probes']
+                                             if p['operation'] in ('list', 'read')]
             rid = row['internal_report_id']
             internal = [asdict(f) for f in reports.get(rid).results] if rid else []
             row['advice'] = bucket_advice(row, internal)

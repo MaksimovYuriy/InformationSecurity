@@ -5,8 +5,6 @@ import type { Models } from './api'
 const labels: Record<string, string> = {
   list: 'Список объектов',
   read: 'Чтение',
-  write: 'Запись',
-  delete: 'Удаление',
   allowed: 'Доступ разрешён',
   denied: 'Доступ запрещён',
   not_found: 'Не найдено',
@@ -126,7 +124,13 @@ function Bucket({
   open: (id: string) => void
 }) {
   const rule = useRuleTitle()
-  const probes = b.external?.probes ?? []
+  // Старые версии API включали также пропущенные пробы записи и удаления.
+  const probes = (b.external?.probes ?? []).filter(
+    (p) => p.operation === 'list' || p.operation === 'read',
+  )
+  const findings = (b.external_findings ?? []).filter(
+    (f) => f.rule_id === 'anonymous-list' || f.rule_id === 'anonymous-read',
+  )
   const id = b.internal_report_id
   return (
     <section className="card bucket">
@@ -182,7 +186,7 @@ function Bucket({
           </span>
         </div>
       ))}
-      <Checks rows={b.external_findings ?? []} title="Внешние правила" />
+      <Checks rows={findings} title="Внешние правила" />
       {id && (
         <>
           <Internal id={id} key={id} />
@@ -213,6 +217,11 @@ export function Summary({
         <p>
           {s.authenticated ? 'Полный аудит' : 'Внешняя проверка'} ·{' '}
           {s.namespace}
+        </p>
+        <p>
+          Внешняя проверка охватывает список и чтение объектов. Права на запись
+          и удаление оцениваются по политикам и ACL в составе восьми правил
+          полного аудита с ключами S3.
         </p>
         <div className="metrics">
           <div>

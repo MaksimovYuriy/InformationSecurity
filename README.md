@@ -172,6 +172,26 @@ PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python scripts/build_code_reference.py --check
 ```
 
+### Проверка записи и удаления в CLI без облака
+
+После установки зависимостей из раздела выше выполните из корня проекта в Bash или WSL
+
+```bash
+./cloud-audit --no-env-file scan --help
+PYTHONPATH=src:tests .venv/bin/python -m unittest -v test_staged_cli test_staged_scan test_staged_probes
+```
+
+Первая команда выводит справку. Вторая проверяет обработку аргументов CLI, работу сервиса сканирования и логику проб на имитации ответов S3. Ключи и запущенный API не нужны. В текущей версии ожидаются 30 тестов и итоговая строка `OK`.
+
+| Что найти в выводе | Что означает `ok` |
+|---|---|
+| `test_known_object_get_runs_even_when_list_denied_and_no_mutation_opt_in` | Без явного разрешения запись и удаление пропущены |
+| `test_write_denial_does_not_imply_delete_denial` | Отказ в записи не переносится на результат удаления |
+| `test_delete_204_without_observed_absence_is_unverified` | Одного HTTP 204 недостаточно для подтверждения удаления |
+| `test_cleanup_never_removes_foreign_version_or_other_key` | Очистка оставляет чужие версии и другие объекты нетронутыми |
+
+Эти тесты проверяют поведение программы. По ним нельзя определить фактические права доступа к конкретному бакету.
+
 ## Карта документации
 
 | Документ | Когда открыть |

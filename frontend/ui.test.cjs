@@ -23,21 +23,31 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   const route = await pending
   assert.deepEqual(route.request().postDataJSON(), {provider:'vk_cloud', buckets:['lab'], max_objects:20})
   await route.fulfill({json:{id:'1'.repeat(32), incomplete:true, summary:{buckets_checked:1,violations:0},
-    buckets:[{bucket:'lab', external_status:'incomplete', internal_status:'skipped', advice:[]}]}})
+    buckets:[{bucket:'lab', external_status:'incomplete', internal_status:'skipped', advice:[],
+      external:{probes:['write','delete'].map(operation=>({
+        operation, outcome:'not_tested', reason:'mutation_not_enabled'
+      }))}}]}})
   await page.getByText('Неполный результат', {exact:true}).waitFor()
+  assert.equal(await page.locator('.probe').count(),0)
+  await page.getByText(/права на запись и удаление/i).waitFor()
   await page.setViewportSize({width:360,height:740})
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 
   const {paths} = await (await page.request.get(base+'/openapi.json')).json()
   const example = path => Object.values(Object.values(paths[path])[0].responses[200].content)[0].example
   const report = example('/reports/{report_id}')
+  const ids = paths['/rules'].get.responses[200].content['application/json'].example
+  const finding = report.results[0]
+  report.results = ids.map(rule_id => ({...finding,rule_id}))
+  const scan = example('/scans')
+  scan.buckets[0].external_findings = report.results.filter(row => row.rule_id.startsWith('anonymous-'))
   const comparison = example('/reports/compare')
   const click = name => page.getByRole('button',{name,exact:true}).click()
   await page.unroute(base+'/scans')
   let full
   await page.route(base+'/scans', route => {
     full = route.request().postDataJSON()
-    return route.fulfill({json:example('/scans')})
+    return route.fulfill({json:scan})
   })
   await page.route(base+'/history?*', route => route.fulfill({json:example('/history')}))
   await page.route(base+'/reports/'+report.id, route => route.fulfill({json:report}))
@@ -54,7 +64,14 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   await page.getByRole('heading',{name:'Анонимные запросы'}).waitFor()
   await page.getByText('Доступ разрешён · HTTP 206',{exact:true}).waitFor()
   await page.getByText('Внутренние правила',{exact:true}).waitFor()
-  assert.equal(await page.locator('.checks').count(),2)
+  assert.equal(await page.getByText('Только в CLI',{exact:true}).count(),0)
+  const tables = page.locator('.checks')
+  assert.equal(await tables.first().locator('tbody tr').count(),2)
+  assert.equal(await tables.last().locator('tbody tr').count(),8)
+  for(const name of ['Разрешения на анонимную запись','Разрешения на анонимное удаление']){
+    assert.equal(await tables.first().getByText(name).count(),0)
+    assert.equal(await tables.last().getByText(name).count(),1)
+  }
   assert.equal(await page.locator('.checks').first().getByText('Чтение объектов без подписи').count(),1)
   assert.equal(await page.getByText('Как исправить',{exact:true}).count(),1)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
