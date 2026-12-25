@@ -19,4 +19,19 @@ curl -fsS "$base/openapi.json" | grep -q '"/scans"'
 test "$(curl -s -o /dev/null -w '%{http_code}' "$base/providers")" = 401
 curl -fsS -H "X-API-Key: $CLOUD_AUDIT_API_KEY" "$base/buckets" | grep -q '"lab"'
 
-UI_TEST_KEY="$CLOUD_AUDIT_API_KEY" UI_BASE="$base" node --test frontend/ui.test.cjs
+for site in cross-site same-site; do
+    test "$(curl -s -o /dev/null -w '%{http_code}' -H "Sec-Fetch-Site: $site" -H 'X-Cloud-Audit-UI: 1' "$base/providers")" = 401
+done
+test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: external.invalid' -H 'Sec-Fetch-Site: same-origin' -H 'X-Cloud-Audit-UI: 1' "$base/providers")" = 401
+# The public proxy targets web:8080, even when AUDIT_DOMAIN is localhost.
+compose exec -T api python - <<'PYTHON'
+import http.client
+client = http.client.HTTPConnection('web', 8080, timeout=5)
+client.request('GET', '/providers', headers={
+    'Host': 'localhost', 'Sec-Fetch-Site': 'same-origin', 'X-Cloud-Audit-UI': '1',
+})
+response = client.getresponse()
+assert response.status == 401, response.status
+assert response.getheader('X-Cloud-Audit-Session') is None
+PYTHON
+UI_TUNNEL=1 UI_BASE="$base" node --test frontend/ui.test.cjs

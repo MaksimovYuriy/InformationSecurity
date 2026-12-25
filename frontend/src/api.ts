@@ -29,7 +29,7 @@ export type Schema = {
 export class Api {
   constructor(
     readonly docs: Schema,
-    private token: string,
+    private token?: string,
   ) {}
   private async request<T>(
     path: string,
@@ -38,7 +38,9 @@ export class Api {
     const response = await fetch(path, {
       method: body ? 'POST' : 'GET',
       headers: {
-        'X-API-Key': this.token,
+        ...(this.token
+          ? { 'X-API-Key': this.token }
+          : { 'X-Cloud-Audit-UI': '1' }),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
       },
       body: JSON.stringify(body),

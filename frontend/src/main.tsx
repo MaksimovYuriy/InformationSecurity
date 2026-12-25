@@ -118,13 +118,19 @@ function App() {
   useEffect(() => {
     run(async () => {
       const [health, schema] = await Promise.all([
-        fetch('/health'),
+        fetch('/health', { headers: { 'X-Cloud-Audit-UI': '1' } }),
         fetch('/openapi.json'),
       ])
       if (!health.ok || !schema.ok)
         throw new Error('Не удалось подключиться к API. Обновите страницу.')
       setHealth(await health.json())
-      setDocs(await schema.json())
+      const docs: Schema = await schema.json()
+      if (health.headers.get('X-Cloud-Audit-Session') === 'local') {
+        const api = new Api(docs)
+        setSession({ api, profiles: await api.providers() })
+      } else {
+        setDocs(docs)
+      }
     })
   }, [run])
   return (
@@ -142,7 +148,9 @@ function App() {
           <a href="/docs" target="_blank" rel="noopener">
             Swagger ↗
           </a>
-          {session && <button onClick={() => location.reload()}>Выйти</button>}
+          {session && docs && (
+            <button onClick={() => location.reload()}>Выйти</button>
+          )}
         </div>
       </header>
       <main>
@@ -152,41 +160,43 @@ function App() {
               <Workspace profiles={session.profiles} />
             </Session.Provider>
           ) : (
-            <form
-              id="login"
-              className="card"
-              autoComplete="off"
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (!docs) return
-                const input = event.currentTarget.querySelector('input')!
-                const api = new Api(docs, input.value)
-                input.value = ''
-                run(async () =>
-                  setSession({ api, profiles: await api.providers() }),
-                )
-              }}
-            >
-              <small>ОБЪЕКТНОЕ ХРАНИЛИЩЕ S3</small>
-              <h1>Вход в Cloud Audit</h1>
-              <p>Для проверки бакетов укажите ключ службы Cloud Audit.</p>
-              <label htmlFor="token">Ключ API</label>
-              <input
-                id="token"
-                type="password"
-                required
-                pattern="[!-~]{32,}"
+            docs && (
+              <form
+                id="login"
+                className="card"
                 autoComplete="off"
-                placeholder="X-API-Key"
-              />
-              <p>
-                Введите токен без префикса. Он действует в этой вкладке до
-                выхода или обновления страницы.
-              </p>
-              <button className="primary" disabled={!docs}>
-                Подключиться
-              </button>
-            </form>
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  if (!docs) return
+                  const input = event.currentTarget.querySelector('input')!
+                  const api = new Api(docs, input.value)
+                  input.value = ''
+                  run(async () =>
+                    setSession({ api, profiles: await api.providers() }),
+                  )
+                }}
+              >
+                <small>ОБЪЕКТНОЕ ХРАНИЛИЩЕ S3</small>
+                <h1>Вход в Cloud Audit</h1>
+                <p>Для проверки бакетов укажите ключ службы Cloud Audit.</p>
+                <label htmlFor="token">Ключ API</label>
+                <input
+                  id="token"
+                  type="password"
+                  required
+                  pattern="[!-~]{32,}"
+                  autoComplete="off"
+                  placeholder="X-API-Key"
+                />
+                <p>
+                  Введите токен без префикса. Он действует в этой вкладке до
+                  выхода или обновления страницы.
+                </p>
+                <button className="primary" disabled={!docs}>
+                  Подключиться
+                </button>
+              </form>
+            )
           )}
         </div>
         <p role="status" id="message">

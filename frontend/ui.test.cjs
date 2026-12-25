@@ -8,14 +8,24 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   const page = await (await browser.newContext()).newPage()
   page.setDefaultTimeout(4000)
   const base = process.env.UI_BASE ?? 'http://127.0.0.1:8080'
+  const tunnel = process.env.UI_TUNNEL === '1'
+  const firstRequest = tunnel ? page.waitForRequest(base+'/providers') : null
   await page.goto(base)
   const swagger = await page.context().newPage()
   await swagger.goto(base+"/docs")
   await swagger.locator(".swagger-ui .opblock").first().waitFor()
   await swagger.close()
   await page.locator("#root header").waitFor()
-  await page.getByLabel('Ключ API').fill(process.env.UI_TEST_KEY ?? 'x'.repeat(40))
-  await page.getByText('Подключиться', {exact:true}).click()
+  if (tunnel) {
+    await page.getByLabel('lab',{exact:true}).waitFor()
+    assert.equal((await firstRequest).headers()['x-api-key'],undefined)
+    assert.equal(await page.locator('#login').count(),0)
+    assert.equal(await page.getByText('Выйти').count(),0)
+    await page.reload()
+  } else {
+    await page.getByLabel('Ключ API').fill(process.env.UI_TEST_KEY ?? 'x'.repeat(40))
+    await page.getByText('Подключиться', {exact:true}).click()
+  }
   await page.getByLabel('lab', {exact:true}).check()
   const pending = new Promise(resolve => page.route(base+'/scans', resolve))
   await page.getByText('Запустить аудит', {exact:true}).click()
@@ -108,6 +118,8 @@ test('Аудит S3, отчёты, сравнение и правила', async 
   await page.getByText('Отчёты сопоставимы',{exact:true}).waitFor()
   await click('Правила')
   await page.getByText('Чтение объектов без подписи',{exact:true}).waitFor()
-  await click('Выйти')
-  await page.getByLabel('Ключ API').waitFor()
+  if (!tunnel) {
+    await click('Выйти')
+    await page.getByLabel('Ключ API').waitFor()
+  }
 })

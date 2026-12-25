@@ -2,7 +2,7 @@
 	admin off
 	auto_https off
 }
-:8080 {
+(panel) {
 	header {
 		Cache-Control "no-store"
 		X-Frame-Options "DENY"
@@ -17,4 +17,26 @@
 	handle {
 		reverse_proxy api:8000
 	}
+}
+
+# Upstream for the optional public HTTPS proxy. Never inject credentials here.
+:8080 {
+	import panel
+}
+
+# Published on host loopback only. Browser headers guard against cross-site requests.
+:8081 {
+	@local {
+		host 127.0.0.1 localhost
+		header Sec-Fetch-Site same-origin
+		header X-Cloud-Audit-UI 1
+		path /health /providers /buckets /rules /history /scans /scans/* /reports/*
+	}
+	handle @local {
+		header X-Cloud-Audit-Session local
+		reverse_proxy api:8000 {
+			header_up X-API-Key {env.CLOUD_AUDIT_API_KEY}
+		}
+	}
+	import panel
 }
