@@ -46,3 +46,24 @@ nav {display:grid;grid-template-columns:1fr 1fr;margin:12px 0}
 nav button {font-size:14px;padding:8px}
 }
 button[aria-pressed=true] {background:#e2ebff;border-color:#305bda}
+.metrics {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metrics div {padding:14px;background:#f4f7fc;border-radius:10px;font-size:14px}
+.metrics b {display:block;font-size:26px}
+.bucket h3 {margin-top:24px}
+.advice {border-radius:10px;background:#fff6e2;padding:16px;margin:12px 0}
+.advice[data-state=confirmed_violation] {background:#fff1ef}
+.advice details {margin:0;padding-top:10px}
+.probe {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.probe,.checks td,.checks th {border-bottom:1px solid #e3e8f1;padding:11px 4px;font-size:14px}
+.checks {border-collapse:collapse;width:100%;margin-bottom:20px;text-align:left}
+.checks th {font-weight:500;color:#576780}
+.badge {display:inline-block;font-size:13px;font-weight:600;background:#eef1f7;color:#485874;border-radius:6px;padding:4px 8px}
+.badge:is([data-state=confirmed_violation],[data-state=allowed]) {color:#a12722;background:#ffeae7}
+.badge:is([data-state=potential_risk],[data-state=error]) {color:#894407;background:#fff1d2}
+.badge:is([data-state=passed],[data-state=denied]) {color:#146345;background:#e1f6ed}
+@media(max-width:540px){
+.metrics div {padding:8px;font-size:12px}
+.checks {table-layout:fixed}
+.checks th:last-child {width:25%}
+.checks td,.checks th,.badge {font-size:12px;padding:6px 2px}
+}

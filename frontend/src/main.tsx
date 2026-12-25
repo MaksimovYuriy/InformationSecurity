@@ -1,9 +1,10 @@
+import { Summary } from './Summary'
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Api, type Models, type Schema } from './api'
 import { Session, useSession, type Run } from './common'
 import { Scan } from './Scan'
-import { Compare, History, Lookup, Report, Rules, Summary } from './Results'
+import { Compare, History, Lookup, Report, Rules } from './Results'
 import './style.css'
 
 const tabs = {
@@ -61,11 +62,11 @@ function Workspace({ profiles }: { profiles: Models['Provider'][] }) {
       {page === 'scan' && <Scan profiles={profiles} done={done} />}
       {page === 'saved' && (
         <>
+          {scan && <Summary scan={scan} open={open} />}
           <Lookup
             id={scan?.id}
             open={(id) => run(async () => done(await api.saved(id)))}
           />
-          {scan && <Summary scan={scan} open={open} />}
         </>
       )}
       {page === 'report' && (

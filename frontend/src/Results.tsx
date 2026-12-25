@@ -1,3 +1,4 @@
+import { useRuleTitle } from './Summary'
 import { useState } from 'react'
 import { Heading, IdField, Raw, status, useSession } from './common'
 import type { Models } from './api'
@@ -43,49 +44,6 @@ function Notes({
       {note}
     </p>
   ))
-}
-
-export function Summary({
-  scan: s,
-  open,
-}: {
-  scan: Models['ScanResponse']
-  open: (id: string) => void
-}) {
-  return (
-    <div className="card">
-      <h2 className={s.incomplete ? 'warn' : ''}>
-        {s.incomplete ? 'Неполный результат' : 'Аудит завершён'}
-      </h2>
-      <p>
-        Проверено бакетов — {s.summary.buckets_checked} · Нарушений —{' '}
-        {s.summary.violations}
-      </p>
-      <p>Сохраните ID сводки для повторного открытия</p>
-      <code>{s.id}</code>
-      <Notes row={s} />
-      {s.buckets.map((b) => (
-        <article key={b.bucket}>
-          <h2>{b.bucket}</h2>
-          <p>
-            Внешняя проверка — {status(b.external_status)} · Внутренняя —{' '}
-            {status(b.internal_status)}
-          </p>
-          <Notes row={b} />
-          {b.internal_report_id && (
-            <button onClick={() => open(b.internal_report_id!)}>
-              Открыть отчёт
-            </button>
-          )}
-          {b.advice.map((row) => (
-            <Finding key={row.rule_id} row={row} />
-          ))}
-          <Raw data={b} title="Подробности проверки" />
-        </article>
-      ))}
-      <Raw data={s} />
-    </div>
-  )
 }
 
 export function Report({ report: r }: { report: Models['ReportResponse'] }) {
@@ -269,19 +227,13 @@ export function Compare({ pair, select }: Selection) {
 export function Rules({ ids }: { ids: string[] }) {
   const { api } = useSession()
   const description = api.docs.paths['/rules'].get.description
-  const rows = description.split('\n').map((line) => line.split('|'))
+  const title = useRuleTitle()
   return (
     <div className="card">
       <Heading path="/rules" />
       {ids.map((id) => (
         <article key={id}>
-          <b>
-            {
-              rows.find(
-                (row) => row[1]?.replaceAll('\x60', '').trim() === id,
-              )?.[2]
-            }
-          </b>
+          <b>{title(id)}</b>
           <p>
             <code>{id}</code>
           </p>
